@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:pill_reminder/core/database/app_database.dart';
 import 'package:pill_reminder/core/network/api_client.dart';
+import 'package:pill_reminder/core/settings/app_settings.dart';
 import 'package:pill_reminder/core/sync/sync_pusher.dart';
 import 'package:pill_reminder/core/theme/app_theme.dart';
 import 'package:pill_reminder/features/auth/bloc/auth_bloc.dart';
@@ -169,7 +170,10 @@ void main() {
       value: repo,
       child: BlocProvider.value(
         value: bloc,
-        child: MaterialApp(theme: buildAppTheme(), home: const LoginScreen()),
+        child: BlocProvider(
+          create: (_) => SettingsCubit(MemorySettingsStore()),
+          child: MaterialApp(theme: buildAppTheme(), home: const LoginScreen()),
+        ),
       ),
     ));
 
@@ -202,7 +206,10 @@ void main() {
       value: repo,
       child: BlocProvider(
         create: (_) => AuthBloc(repository: repo),
-        child: MaterialApp(theme: buildAppTheme(), home: const LoginScreen(fromGuest: true)),
+        child: BlocProvider(
+          create: (_) => SettingsCubit(MemorySettingsStore()),
+          child: MaterialApp(theme: buildAppTheme(), home: const LoginScreen(fromGuest: true)),
+        ),
       ),
     ));
     expect(find.text('Continue without an account'), findsNothing);

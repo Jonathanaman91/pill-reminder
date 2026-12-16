@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/submit_button.dart';
 import '../bloc/profile_cubit.dart';
 import '../data/profile_repository.dart';
@@ -97,15 +98,12 @@ class _ProfileFormState extends State<_ProfileForm> {
 
     final age = p.ageOn(DateTime.now());
     // Quick choices first, then anything the user typed themselves.
-    final custom = p.conditions
-        .where((c) => !HealthProfile.commonConditions.any((x) => x.toLowerCase() == c.toLowerCase()));
+    final custom = p.conditions.where(
+      (c) => !HealthProfile.commonConditions.any((x) => x.toLowerCase() == c.toLowerCase()),
+    );
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Health profile'),
-        backgroundColor: AppColors.background,
-        scrolledUnderElevation: 0,
-      ),
+      appBar: GradientAppBar(title: const Text('Health profile')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(AppSpace.screen, AppSpace.sm, AppSpace.screen, AppSpace.xxl),
         children: [
@@ -143,14 +141,24 @@ class _ProfileFormState extends State<_ProfileForm> {
 
           _Section(
             label: 'Gender',
-            child: SegmentedButton<Gender>(
-              segments: [
-                for (final g in Gender.values) ButtonSegment(value: g, label: Text(g.label)),
-              ],
-              selected: {if (p.gender != null) p.gender!},
-              emptySelectionAllowed: true,
-              onSelectionChanged: (s) => _cubit.setGender(s.isEmpty ? null : s.first),
-              showSelectedIcon: false,
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final g in Gender.values) ...[
+                    if (g != Gender.values.first) const SizedBox(width: AppSpace.sm),
+                    Expanded(
+                      child: _ChoiceTile(
+                        icon: genderIcon(g),
+                        label: g.label,
+                        selected: p.gender == g,
+                        // Tapping the chosen one again clears it.
+                        onTap: () => _cubit.setGender(p.gender == g ? null : g),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
 
@@ -165,6 +173,13 @@ class _ProfileFormState extends State<_ProfileForm> {
                   children: [
                     for (final c in HealthProfile.commonConditions)
                       FilterChip(
+                        avatar: Icon(
+                          conditionIcon(c),
+                          size: 18,
+                          color: p.conditions.any((x) => x.toLowerCase() == c.toLowerCase())
+                              ? context.colors.onAccent
+                              : context.colors.accent,
+                        ),
                         label: Text(c),
                         selected: p.conditions.any((x) => x.toLowerCase() == c.toLowerCase()),
                         onSelected: (_) => _cubit.toggleCondition(c),
@@ -172,6 +187,7 @@ class _ProfileFormState extends State<_ProfileForm> {
                       ),
                     for (final c in custom)
                       InputChip(
+                        avatar: Icon(conditionIcon(c), size: 18, color: context.colors.onAccent),
                         label: Text(c),
                         selected: true,
                         showCheckmark: false,
@@ -190,10 +206,7 @@ class _ProfileFormState extends State<_ProfileForm> {
                         textCapitalization: TextCapitalization.sentences,
                         maxLength: 60,
                         onSubmitted: (_) => _addCondition(),
-                        decoration: const InputDecoration(
-                          hintText: 'Another condition',
-                          counterText: '',
-                        ),
+                        decoration: const InputDecoration(hintText: 'Another condition', counterText: ''),
                       ),
                     ),
                     const SizedBox(width: AppSpace.sm),
@@ -217,16 +230,13 @@ class _ProfileFormState extends State<_ProfileForm> {
               minLines: 1,
               maxLines: 3,
               onChanged: _cubit.setAllergies,
-              decoration: const InputDecoration(
-                hintText: 'e.g. Penicillin, peanuts',
-                counterText: '',
-              ),
+              decoration: const InputDecoration(hintText: 'e.g. Penicillin, peanuts', counterText: ''),
             ),
           ),
 
           if (state.error != null) ...[
             const SizedBox(height: AppSpace.lg),
-            Text(state.error!, style: text.bodyMedium?.copyWith(color: AppColors.danger)),
+            Text(state.error!, style: text.bodyMedium?.copyWith(color: context.colors.danger)),
           ],
         ],
       ),
@@ -238,6 +248,96 @@ class _ProfileFormState extends State<_ProfileForm> {
             label: 'Save profile',
             submitting: state.status == ProfileStatus.saving,
             onPressed: _save,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A picture for each quick-choice condition, so the list is easy to scan.
+/// Conditions the user typed themselves get a general medical icon.
+IconData conditionIcon(String condition) {
+  switch (condition.toLowerCase()) {
+    case 'diabetes':
+      return Icons.bloodtype_rounded; // blood sugar
+    case 'high blood pressure':
+      return Icons.monitor_heart_rounded;
+    case 'high cholesterol':
+      return Icons.fastfood_rounded;
+    case 'heart disease':
+      return Icons.favorite_rounded;
+    case 'asthma':
+      return Icons.air_rounded;
+    case 'kidney disease':
+      return Icons.water_drop_rounded;
+    case 'thyroid problem':
+      return Icons.speed_rounded; // metabolism
+    case 'arthritis':
+      return Icons.accessibility_new_rounded;
+    case 'depression or anxiety':
+      return Icons.psychology_rounded;
+    case 'epilepsy':
+      return Icons.bolt_rounded;
+    default:
+      return Icons.medical_information_rounded;
+  }
+}
+
+IconData genderIcon(Gender gender) => switch (gender) {
+  Gender.female => Icons.female_rounded,
+  Gender.male => Icons.male_rounded,
+  Gender.unspecified => Icons.visibility_off_rounded,
+};
+
+/// A selectable card with a large icon above its label (used for gender).
+class _ChoiceTile extends StatelessWidget {
+  const _ChoiceTile({required this.icon, required this.label, required this.selected, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected ? c.accent : c.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.all(Radius.circular(AppRadius.cardInner)),
+          side: BorderSide(color: selected ? c.accent : c.divider, width: 1.5),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.md, horizontal: AppSpace.xs),
+            child: Column(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: selected ? Colors.white.withValues(alpha: 0.2) : c.accentSoft,
+                  ),
+                  child: Icon(icon, size: 26, color: selected ? c.onAccent : c.accent),
+                ),
+                const SizedBox(height: AppSpace.sm),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelLarge?.copyWith(color: selected ? c.onAccent : c.ink),
+                ),
+              ],
+            ),
           ),
         ),
       ),

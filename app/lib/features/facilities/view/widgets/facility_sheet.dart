@@ -45,14 +45,14 @@ class FacilitySheet extends StatelessWidget {
             const SizedBox(height: AppSpace.md),
             Container(
               padding: const EdgeInsets.all(AppSpace.md),
-              decoration: const BoxDecoration(
-                color: AppColors.surfaceMuted,
-                borderRadius: BorderRadius.all(Radius.circular(AppRadius.control)),
+              decoration: BoxDecoration(
+                color: context.colors.surfaceMuted,
+                borderRadius: const BorderRadius.all(Radius.circular(AppRadius.control)),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.info_outline_rounded, size: 18, color: AppColors.inkSecondary),
+                  Icon(Icons.info_outline_rounded, size: 18, color: context.colors.inkSecondary),
                   const SizedBox(width: AppSpace.sm),
                   Expanded(child: Text(f.prescriptionNote, style: text.bodyMedium)),
                 ],
@@ -107,7 +107,7 @@ class _InfoLine extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: AppColors.inkSecondary),
+          Icon(icon, size: 18, color: context.colors.inkSecondary),
           const SizedBox(width: AppSpace.sm),
           Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyLarge?.tabular)),
         ],

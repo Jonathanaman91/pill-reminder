@@ -28,9 +28,9 @@ class MedicationPhoto extends StatelessWidget {
     Widget fallback(BuildContext _, Object _, StackTrace? _) => Container(
           width: w,
           height: h,
-          color: AppColors.surfaceMuted,
+          color: context.colors.surfaceMuted,
           alignment: Alignment.center,
-          child: const Icon(Icons.medication_rounded, color: AppColors.inkTertiary),
+          child: Icon(Icons.medication_rounded, color: context.colors.inkTertiary),
         );
 
     final cacheWidth = size == null ? null : (size! * MediaQuery.devicePixelRatioOf(context)).round();

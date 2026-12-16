@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/theme/app_tokens.dart';
 import '../../home/home_shell.dart';
 import '../../reminders/bloc/reminders_cubit.dart';
 import '../bloc/auth_bloc.dart';
@@ -71,7 +72,7 @@ class _AuthGateState extends State<AuthGate> {
       ],
       child: BlocBuilder<AuthBloc, AuthState>(
         builder: (context, state) => AnimatedSwitcher(
-          duration: const Duration(milliseconds: 250),
+          duration: context.motion(const Duration(milliseconds: 250)),
           child: switch (state.status) {
             // Reading the saved session takes a few milliseconds; show the plain
             // background instead of flashing a spinner.
@@ -80,6 +81,7 @@ class _AuthGateState extends State<AuthGate> {
             AuthStatus.authenticated => HomeShell(
                 // A new key per user gives each account fresh screens and BLoCs.
                 key: ValueKey('home-${state.user!.id}'),
+                user: state.user!,
                 onAddMedication: () => Navigator.of(context).pushNamed('/medications/new'),
                 onOpenAccount: () => showAccountSheet(context, state.user!),
               ),

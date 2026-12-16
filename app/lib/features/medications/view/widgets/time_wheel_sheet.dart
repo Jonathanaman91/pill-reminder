@@ -22,7 +22,7 @@ Future<ClockTime?> showTimeWheelSheet(
     // wheels and buttons are never cut off on shorter phones.
     isScrollControlled: true,
     showDragHandle: true,
-    backgroundColor: AppColors.surface,
+    backgroundColor: context.colors.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.card)),
     ),
@@ -123,7 +123,7 @@ class _TimeWheelSheetState extends State<_TimeWheelSheet> {
                   ),
                   // The colon sits on the selected row, like a clock.
                   ExcludeSemantics(
-                    child: Text(':', style: _Wheel.styleFor(0, text)),
+                    child: Text(':', style: _Wheel.styleFor(0, text, context.colors)),
                   ),
                   Expanded(
                     child: _Wheel(
@@ -180,12 +180,12 @@ class _Wheel extends StatefulWidget {
   static const height = itemExtent * 5; // two rows above and below the choice
 
   /// Size and colour by distance from the middle row.
-  static TextStyle? styleFor(int distance, TextTheme text) {
+  static TextStyle? styleFor(int distance, TextTheme text, AppPalette c) {
     final base = text.displaySmall?.tabular;
     return switch (distance) {
-      0 => base?.copyWith(fontSize: 44, fontWeight: FontWeight.w600, color: AppColors.ink),
-      1 => base?.copyWith(fontSize: 34, fontWeight: FontWeight.w500, color: AppColors.inkTertiary),
-      _ => base?.copyWith(fontSize: 26, fontWeight: FontWeight.w500, color: AppColors.divider),
+      0 => base?.copyWith(fontSize: 44, fontWeight: FontWeight.w600, color: c.ink),
+      1 => base?.copyWith(fontSize: 34, fontWeight: FontWeight.w500, color: c.inkTertiary),
+      _ => base?.copyWith(fontSize: 26, fontWeight: FontWeight.w500, color: c.divider),
     };
   }
 
@@ -244,7 +244,7 @@ class _WheelState extends State<_Wheel> {
                 Center(
                   child: AnimatedDefaultTextStyle(
                     duration: const Duration(milliseconds: 120),
-                    style: _Wheel.styleFor(_distance(i), text) ?? const TextStyle(),
+                    style: _Wheel.styleFor(_distance(i), text, context.colors) ?? const TextStyle(),
                     child: Text(i.toString().padLeft(2, '0')),
                   ),
                 ),

@@ -51,7 +51,7 @@ class DashboardMessage extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 32, color: AppColors.inkSecondary),
+              Icon(icon, size: 32, color: context.colors.inkSecondary),
               const SizedBox(height: AppSpace.lg),
               Text(title, style: text.titleLarge, textAlign: TextAlign.center),
               const SizedBox(height: AppSpace.sm),

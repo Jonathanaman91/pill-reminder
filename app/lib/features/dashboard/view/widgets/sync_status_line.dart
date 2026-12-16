@@ -44,17 +44,17 @@ class SyncStatusLine extends StatelessWidget {
           false,
         ),
       SyncIndicator.offline => (
-          const Icon(Icons.cloud_off_rounded, size: 16, color: AppColors.inkSecondary),
+          Icon(Icons.cloud_off_rounded, size: 16, color: context.colors.inkSecondary),
           pending > 0 ? 'Offline · $changes will sync later' : 'Offline · schedule ${_savedAt()}',
           true,
         ),
       SyncIndicator.localOnly => (
-          const Icon(Icons.smartphone_rounded, size: 16, color: AppColors.inkSecondary),
+          Icon(Icons.smartphone_rounded, size: 16, color: context.colors.inkSecondary),
           'Guest · saved on this phone only',
           false,
         ),
       SyncIndicator.error => (
-          const Icon(Icons.sync_problem_rounded, size: 16, color: AppColors.inkSecondary),
+          Icon(Icons.sync_problem_rounded, size: 16, color: context.colors.inkSecondary),
           'Couldn’t sync · tap to retry',
           true,
         ),

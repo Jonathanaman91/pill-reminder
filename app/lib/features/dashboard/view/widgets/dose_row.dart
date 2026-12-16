@@ -2,10 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/widgets/app_widgets.dart';
 import '../../domain/today_dose.dart';
 
-/// One line in the day's schedule. No card, no border — rows are separated by
-/// whitespace, and the time column lines up thanks to tabular figures.
+/// The coloured badge for a dose: Missed, Due now, Upcoming, Taken, Skipped.
+StatusBadge doseBadge(TodayDose dose) => switch (dose.status) {
+      DoseStatus.missed =>
+        const StatusBadge(label: 'Missed', icon: Icons.error_outline_rounded, tone: BadgeTone.danger),
+      DoseStatus.due => const StatusBadge(label: 'Due now', icon: Icons.hourglass_bottom_rounded),
+      DoseStatus.upcoming => const StatusBadge(
+          label: 'Upcoming', icon: Icons.schedule_rounded, tone: BadgeTone.neutral),
+      DoseStatus.taken => StatusBadge(
+          label: dose.takenAt == null ? 'Taken' : 'Taken at ${DateFormat.Hm().format(dose.takenAt!)}',
+          icon: Icons.check_circle_outline_rounded,
+        ),
+      DoseStatus.skipped => const StatusBadge(
+          label: 'Skipped', icon: Icons.remove_circle_outline_rounded, tone: BadgeTone.neutral),
+    };
+
+/// One dose in the day's schedule: time, status badge, name, details, and
+/// "Mark as taken" (or "Undo" once it is logged).
 class DoseRow extends StatelessWidget {
   const DoseRow({
     super.key,
@@ -23,66 +39,67 @@ class DoseRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final c = context.colors;
     final resolved = dose.status.isResolved;
     final missed = dose.status == DoseStatus.missed;
 
-    final timeColor = missed
-        ? AppColors.danger
-        : resolved
-            ? AppColors.inkTertiary
-            : AppColors.ink;
-
     final detail = switch (dose.status) {
-      DoseStatus.taken when dose.takenAt != null =>
-        'Taken at ${DateFormat.Hm().format(dose.takenAt!)} · ${dose.detailLabel}',
       DoseStatus.skipped when dose.skipReason != null => 'Skipped · ${dose.skipReason}',
-      DoseStatus.skipped => 'Skipped · ${dose.detailLabel}',
-      DoseStatus.missed => 'Missed · ${dose.detailLabel}',
       _ => dose.detailLabel,
     };
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpace.sm),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 56,
-            child: Text(
-              DateFormat.Hm().format(dose.scheduledAt),
-              style: text.titleMedium?.tabular.copyWith(color: timeColor),
-            ),
-          ),
-          Expanded(
-            child: AnimatedOpacity(
-              duration: const Duration(milliseconds: 200),
-              opacity: resolved ? 0.6 : 1,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.only(bottom: AppSpace.sm),
+      child: AppCard(
+        selected: dose.status == DoseStatus.due,
+        padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.md, AppSpace.sm, AppSpace.xs),
+        child: AnimatedOpacity(
+          duration: context.motion(const Duration(milliseconds: 200)),
+          opacity: resolved ? 0.75 : 1,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 children: [
-                  Text(dose.name, style: text.titleMedium),
-                  const SizedBox(height: 2),
-                  Text(
-                    detail,
-                    style: text.bodyMedium?.tabular,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                  Expanded(
+                    child: Text(
+                      DateFormat.Hm().format(dose.scheduledAt),
+                      style: text.titleLarge?.tabular.copyWith(color: missed ? c.danger : c.ink),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: AppSpace.sm),
+                    child: doseBadge(dose),
                   ),
                 ],
               ),
-            ),
+              const SizedBox(height: AppSpace.xs),
+              Text(dose.name, style: text.titleMedium),
+              const SizedBox(height: 2),
+              Padding(
+                padding: const EdgeInsets.only(right: AppSpace.sm),
+                child: Text(
+                  detail,
+                  style: text.bodyMedium?.tabular,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: AnimatedSwitcher(
+                  duration: context.motion(const Duration(milliseconds: 220)),
+                  child: _control(context),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: AppSpace.sm),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 220),
-            transitionBuilder: (child, anim) => ScaleTransition(scale: anim, child: child),
-            child: _control(),
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  Widget _control() {
+  Widget _control(BuildContext context) {
     if (busy) {
       return const SizedBox.square(
         key: ValueKey('busy'),
@@ -96,23 +113,22 @@ class DoseRow extends StatelessWidget {
       );
     }
     if (dose.status.isResolved) {
-      return IconButton(
+      return TextButton.icon(
         key: const ValueKey('resolved'),
         onPressed: onUndo,
-        tooltip: 'Undo',
-        icon: Icon(
-          dose.status == DoseStatus.taken
-              ? Icons.check_circle_rounded
-              : Icons.remove_circle_outline_rounded,
-          color: AppColors.ink,
-        ),
+        icon: const Icon(Icons.undo_rounded, size: 18),
+        label: const Text('Undo'),
+        style: TextButton.styleFrom(foregroundColor: context.colors.inkSecondary),
       );
     }
-    return IconButton(
+    return Tooltip(
       key: const ValueKey('open'),
-      onPressed: onTake,
-      tooltip: 'Mark ${dose.name} as taken',
-      icon: const Icon(Icons.radio_button_unchecked_rounded, color: AppColors.inkSecondary),
+      message: 'Mark ${dose.name} as taken',
+      child: TextButton.icon(
+        onPressed: onTake,
+        icon: const Icon(Icons.check_rounded, size: 18),
+        label: const Text('Mark as taken'),
+      ),
     );
   }
 }
