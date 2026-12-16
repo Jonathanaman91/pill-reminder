@@ -13,6 +13,7 @@ import 'features/facilities/data/facility_repository.dart';
 import 'features/facilities/data/location_service.dart';
 import 'features/medications/data/medication_repository.dart';
 import 'features/medications/view/add_medication_screen.dart';
+import 'features/profile/data/personal_profile_remote.dart';
 import 'features/profile/data/profile_repository.dart';
 import 'features/reminders/bloc/reminders_cubit.dart';
 
@@ -28,6 +29,7 @@ class PillReminderApp extends StatelessWidget {
     required this.profileRepository,
     this.settingsStore,
     this.profileStore,
+    this.personalProfileRemote,
   });
 
   final AuthRepository authRepository;
@@ -44,6 +46,9 @@ class PillReminderApp extends StatelessWidget {
   /// Display name and profile photo. Null = the same store as the settings.
   final SettingsStore? profileStore;
 
+  /// Keeps the display name and photo in the account. Null = phone only (demo).
+  final PersonalProfileRemote? personalProfileRemote;
+
   @override
   Widget build(BuildContext context) {
     final settings = settingsStore ?? MemorySettingsStore();
@@ -57,6 +62,7 @@ class PillReminderApp extends StatelessWidget {
         RepositoryProvider<LocationService>.value(value: locationService),
         RepositoryProvider<ProfileRepository>.value(value: profileRepository),
         RepositoryProvider<SettingsStore>.value(value: profileStore ?? settings),
+        RepositoryProvider<PersonalProfileRemote?>.value(value: personalProfileRemote),
       ],
       child: MultiBlocProvider(
         providers: [

@@ -89,6 +89,10 @@ Admin panel (from `admin/`):
   (battery-optimisation check/request, app settings, manufacturer). `ReminderPermission.backgroundRestricted` shows a
   banner; on realme/OPPO/Xiaomi etc. the account sheet also tells the user to turn on Auto launch. Verified on the
   emulator: the test reminder arrives after the app process is killed.
+- Display name + profile photo (Profile tab, asked for on 2026-12-16): saved on the phone first by `PersonalProfileCubit`
+  (sync keys `profile.<userId>.display_name_sync` / `.photo_sync`), then uploaded with `PUT /me/display-name` and
+  `PUT /me/avatar` (bytea in `user_avatars`, migration 006); other devices see `displayName` / `avatarUpdatedAt` in
+  `GET /me/profile` and download `GET /me/avatar` (login needed, never public). Guests stay phone-only.
 - Photos are stored as bytea in `medication_photos` (Render's disk is ephemeral) and served at `/uploads/:file`.
 - Admin API: every `/admin` request re-checks role + status in the database (not just the JWT); an admin cannot suspend,
   demote or delete themself; every change writes `admin_audit_logs` in the same transaction; admins see counts, never

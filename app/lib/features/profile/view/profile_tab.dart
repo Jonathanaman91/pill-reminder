@@ -13,6 +13,7 @@ import '../../../core/widgets/confirm_dialog.dart';
 import '../../auth/domain/auth_user.dart';
 import '../../settings/view/reading_settings_screen.dart';
 import '../bloc/personal_profile_cubit.dart';
+import '../data/personal_profile_remote.dart';
 import '../data/profile_repository.dart';
 import '../domain/health_profile.dart';
 import 'profile_screen.dart';
@@ -33,6 +34,8 @@ class ProfileTab extends StatelessWidget {
       create: (context) => PersonalProfileCubit(
         store: context.read<SettingsStore>(),
         userId: user.id,
+        // Guests have no account, so their name and photo stay on this phone.
+        remote: user.isGuest ? null : context.read<PersonalProfileRemote?>(),
       ),
       child: _ProfileView(user: user, onOpenAccount: onOpenAccount),
     );
@@ -142,9 +145,11 @@ class _ProfileViewState extends State<_ProfileView> {
       await cubit.setPhoto(picked.path);
       _toast(hasPhoto ? 'Profile photo changed' : 'Profile photo added');
     } on PlatformException catch (e) {
-      _toast(e.code.contains('denied')
-          ? 'Camera or photo access is turned off. Allow it in Settings → Apps → Pill Reminder.'
-          : 'Couldn’t open the ${choice == 'camera' ? 'camera' : 'gallery'}.');
+      _toast(
+        e.code.contains('denied')
+            ? 'Camera or photo access is turned off. Allow it in Settings → Apps → Pill Reminder.'
+            : 'Couldn’t open the ${choice == 'camera' ? 'camera' : 'gallery'}.',
+      );
     } catch (_) {
       _toast('Couldn’t save the photo. Please try again.');
     }
@@ -155,8 +160,7 @@ class _ProfileViewState extends State<_ProfileView> {
   // ---------------------------------------------------------------------------
 
   Future<void> _editHealth() async {
-    await Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const ProfileScreen()));
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProfileScreen()));
     if (mounted) setState(() => _health = _loadHealth());
   }
 
@@ -165,7 +169,8 @@ class _ProfileViewState extends State<_ProfileView> {
     final confirmed = await showConfirmDialog(
       context,
       title: 'Delete your health profile?',
-      message: 'Your date of birth, gender, conditions and allergies are removed from this '
+      message:
+          'Your date of birth, gender, conditions and allergies are removed from this '
           'phone and from your account. Your medications are not affected.',
       confirmLabel: 'Delete',
       cancelLabel: 'Keep it',
@@ -193,107 +198,120 @@ class _ProfileViewState extends State<_ProfileView> {
     final text = Theme.of(context).textTheme;
     final personal = context.watch<PersonalProfileCubit>().state;
     final user = widget.user;
-    final shownName = personal.displayName ??
-        (user.isGuest ? 'Guest' : user.fullName);
+    final shownName = personal.displayName ?? (user.isGuest ? 'Guest' : user.fullName);
 
     return Scaffold(
       body: SafeArea(
         bottom: false,
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(AppSpace.screen, AppSpace.md, AppSpace.screen,
-              AppSpace.section + MediaQuery.paddingOf(context).bottom),
-          children: [
-            GradientHeader(
-              padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.md, AppSpace.lg, AppSpace.lg),
-              child: Column(
-                children: [
-                  Text('My profile', style: text.titleMedium?.copyWith(color: Colors.white)),
-                  const SizedBox(height: AppSpace.md),
-                  _Avatar(
-                    photoPath: personal.photoPath,
-                    onTap: () => _choosePhoto(personal.photoPath != null),
-                  ),
-                  const SizedBox(height: AppSpace.md),
-                  Text(
-                    shownName,
-                    textAlign: TextAlign.center,
-                    style: text.headlineMedium?.copyWith(color: Colors.white),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    user.isGuest ? 'No account · saved on this phone only' : user.email,
-                    textAlign: TextAlign.center,
-                    style: text.labelMedium?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
-                  ),
-                ],
-              ),
+        // Pull down to fetch a name or photo changed on another device.
+        child: RefreshIndicator(
+          onRefresh: context.read<PersonalProfileCubit>().sync,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              AppSpace.screen,
+              AppSpace.md,
+              AppSpace.screen,
+              AppSpace.section + MediaQuery.paddingOf(context).bottom,
             ),
-
-            const SizedBox(height: AppSpace.xl),
-            Text('Appearance', style: text.titleLarge),
-            const SizedBox(height: AppSpace.md),
-            const DarkModeTile(),
-            const Center(child: ReadingSettingsLink()),
-
-            const SizedBox(height: AppSpace.lg),
-            Text('Personal profile', style: text.titleLarge),
-            const SizedBox(height: AppSpace.xs),
-            Text('Kept on this phone only.', style: text.bodyMedium),
-            const SizedBox(height: AppSpace.md),
-            AppCard(
-              padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
-              child: Column(
-                children: [
-                  _RowTile(
-                    icon: Icons.badge_outlined,
-                    title: personal.displayName == null ? 'Add display name' : 'Display name',
-                    subtitle: personal.displayName,
-                    onTap: () => _editName(personal.displayName),
-                  ),
-                  _RowTile(
-                    icon: Icons.photo_camera_outlined,
-                    title: personal.photoPath == null ? 'Add profile photo' : 'Change profile photo',
-                    onTap: () => _choosePhoto(personal.photoPath != null),
-                  ),
-                ],
+            children: [
+              GradientHeader(
+                padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.md, AppSpace.lg, AppSpace.lg),
+                child: Column(
+                  children: [
+                    Text('My profile', style: text.titleMedium?.copyWith(color: Colors.white)),
+                    const SizedBox(height: AppSpace.md),
+                    _Avatar(
+                      photoPath: personal.photoPath,
+                      onTap: () => _choosePhoto(personal.photoPath != null),
+                    ),
+                    const SizedBox(height: AppSpace.md),
+                    Text(
+                      shownName,
+                      textAlign: TextAlign.center,
+                      style: text.headlineMedium?.copyWith(color: Colors.white),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      user.isGuest ? 'No account · saved on this phone only' : user.email,
+                      textAlign: TextAlign.center,
+                      style: text.labelMedium?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
+                    ),
+                  ],
+                ),
               ),
-            ),
 
-            const SizedBox(height: AppSpace.xl),
-            Text('Health profile', style: text.titleLarge),
-            const SizedBox(height: AppSpace.md),
-            FutureBuilder<HealthProfile>(
-              future: _health,
-              builder: (context, snapshot) {
-                final profile = snapshot.data;
-                if (profile == null) {
-                  return const Padding(
-                    padding: EdgeInsets.all(AppSpace.lg),
-                    child: Center(child: CircularProgressIndicator()),
+              const SizedBox(height: AppSpace.xl),
+              Text('Appearance', style: text.titleLarge),
+              const SizedBox(height: AppSpace.md),
+              const DarkModeTile(),
+              const Center(child: ReadingSettingsLink()),
+
+              const SizedBox(height: AppSpace.lg),
+              Text('Personal profile', style: text.titleLarge),
+              const SizedBox(height: AppSpace.xs),
+              Text(
+                user.isGuest ? 'Kept on this phone only.' : 'Shown on every device you sign in to.',
+                style: text.bodyMedium,
+              ),
+              const SizedBox(height: AppSpace.md),
+              AppCard(
+                padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
+                child: Column(
+                  children: [
+                    _RowTile(
+                      icon: Icons.badge_outlined,
+                      title: personal.displayName == null ? 'Add display name' : 'Display name',
+                      subtitle: personal.displayName,
+                      onTap: () => _editName(personal.displayName),
+                    ),
+                    _RowTile(
+                      icon: Icons.photo_camera_outlined,
+                      title: personal.photoPath == null ? 'Add profile photo' : 'Change profile photo',
+                      onTap: () => _choosePhoto(personal.photoPath != null),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: AppSpace.xl),
+              Text('Health profile', style: text.titleLarge),
+              const SizedBox(height: AppSpace.md),
+              FutureBuilder<HealthProfile>(
+                future: _health,
+                builder: (context, snapshot) {
+                  final profile = snapshot.data;
+                  if (profile == null) {
+                    return const Padding(
+                      padding: EdgeInsets.all(AppSpace.lg),
+                      child: Center(child: CircularProgressIndicator()),
+                    );
+                  }
+                  return _HealthCard(
+                    profile: profile,
+                    deleting: _deleting,
+                    onEdit: _editHealth,
+                    onDelete: profile.isEmpty ? null : _deleteHealth,
                   );
-                }
-                return _HealthCard(
-                  profile: profile,
-                  deleting: _deleting,
-                  onEdit: _editHealth,
-                  onDelete: profile.isEmpty ? null : _deleteHealth,
-                );
-              },
-            ),
-
-            const SizedBox(height: AppSpace.xl),
-            Text('Account', style: text.titleLarge),
-            const SizedBox(height: AppSpace.md),
-            AppCard(
-              padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
-              child: _RowTile(
-                icon: Icons.manage_accounts_outlined,
-                title: 'Reminders and account',
-                subtitle: user.isGuest ? 'Create an account or delete guest data' : 'Test reminders or log out',
-                onTap: widget.onOpenAccount,
+                },
               ),
-            ),
-          ],
+
+              const SizedBox(height: AppSpace.xl),
+              Text('Account', style: text.titleLarge),
+              const SizedBox(height: AppSpace.md),
+              AppCard(
+                padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
+                child: _RowTile(
+                  icon: Icons.manage_accounts_outlined,
+                  title: 'Reminders and account',
+                  subtitle: user.isGuest
+                      ? 'Create an account or delete guest data'
+                      : 'Test reminders or log out',
+                  onTap: widget.onOpenAccount,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -341,10 +359,7 @@ class _NameDialogState extends State<_NameDialog> {
             child: const Text('Remove'),
           ),
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-        TextButton(
-          onPressed: () => Navigator.pop(context, _controller.text),
-          child: const Text('Save'),
-        ),
+        TextButton(onPressed: () => Navigator.pop(context, _controller.text), child: const Text('Save')),
       ],
     );
   }
@@ -447,16 +462,16 @@ class _HealthCard extends StatelessWidget {
     final p = profile;
 
     Widget fact(String label, String value) => Padding(
-          padding: const EdgeInsets.only(bottom: AppSpace.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: text.labelMedium),
-              const SizedBox(height: 2),
-              Text(value, style: text.titleSmall?.tabular),
-            ],
-          ),
-        );
+      padding: const EdgeInsets.only(bottom: AppSpace.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: text.labelMedium),
+          const SizedBox(height: 2),
+          Text(value, style: text.titleSmall?.tabular),
+        ],
+      ),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -476,8 +491,10 @@ class _HealthCard extends StatelessWidget {
                 )
               else ...[
                 if (p.dateOfBirth != null)
-                  fact('Date of birth',
-                      '${DateFormat('d MMM yyyy').format(p.dateOfBirth!)} · age ${p.ageOn(DateTime.now())}'),
+                  fact(
+                    'Date of birth',
+                    '${DateFormat('d MMM yyyy').format(p.dateOfBirth!)} · age ${p.ageOn(DateTime.now())}',
+                  ),
                 if (p.gender != null) fact('Gender', p.gender!.label),
                 if (p.conditions.isNotEmpty) fact('Conditions', p.conditions.join(', ')),
                 if ((p.allergies ?? '').trim().isNotEmpty) fact('Allergies', p.allergies!.trim()),
@@ -495,8 +512,7 @@ class _HealthCard extends StatelessWidget {
             child: deleting
                 ? const Padding(
                     padding: EdgeInsets.all(AppSpace.md),
-                    child: SizedBox.square(
-                        dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+                    child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
                   )
                 : TextButton.icon(
                     onPressed: onDelete,

@@ -18,6 +18,7 @@ import 'features/medications/data/demo_medication_repository.dart';
 import 'features/medications/data/medication_local_source.dart';
 import 'features/medications/data/medication_remote_source.dart';
 import 'features/medications/data/medication_repository.dart';
+import 'features/profile/data/personal_profile_remote.dart';
 import 'features/profile/data/profile_repository.dart';
 
 /// flutter run                                   → demo data, no backend needed
@@ -42,6 +43,7 @@ Future<void> main() async {
   final MedicationRepository medicationRepository;
   final FacilityRepository facilityRepository;
   final ProfileRepository profileRepository;
+  PersonalProfileRemote? personalProfileRemote;
 
   if (_useDemoData) {
     authRepository = DemoAuthRepository();
@@ -79,6 +81,7 @@ Future<void> main() async {
     facilityRepository = CachedFacilityRepository(dio: api.dio, database: database);
     profileRepository =
         OfflineFirstProfileRepository(local: profileLocal, dashboard: dashboardRepository);
+    personalProfileRemote = ApiPersonalProfileRemote(api.dio);
   }
 
   runApp(PillReminderApp(
@@ -93,5 +96,6 @@ Future<void> main() async {
     // GPS is real even in demo mode; only the places are samples.
     locationService: GeolocatorLocationService(),
     profileRepository: profileRepository,
+    personalProfileRemote: personalProfileRemote,
   ));
 }
