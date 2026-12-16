@@ -80,18 +80,8 @@ class _LoginFormState extends State<_LoginForm> {
         : Navigator.of(context).push(route);
   }
 
-  Future<void> _openForgotPassword() async {
-    final messenger = ScaffoldMessenger.of(context);
-    final email = await Navigator.of(context).push<String>(MaterialPageRoute(
-        builder: (_) => ForgotPasswordScreen(initialEmail: _email.text)));
-    if (email == null || !mounted) return; // closed without changing anything
-    _email.text = email;
-    _password.clear();
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(
-          content: Text('Password changed. Log in with your new password.')));
-  }
+  void _openForgotPassword() => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => const ForgotPasswordScreen()));
 
   /// Second step: guest mode keeps nothing on the server, so say so first.
   Future<void> _continueAsGuest() async {

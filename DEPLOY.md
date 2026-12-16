@@ -118,32 +118,6 @@ a static site built from the `admin` folder.
 5. Open the admin panel's address and sign in with the admin account from
    step 3. The first sign-in after a quiet spell waits for the API to wake.
 
-## 8. Turn on "Forgot password" emails
-
-The app's **Forgot password?** screen asks the API to email a 6-digit code and
-a reset link. Render's free plan blocks the normal email ports, so the API
-sends through **Brevo** (free, 300 emails a day) over HTTPS instead.
-
-1. Make a free account at brevo.com.
-2. **Senders, Domains & Dedicated IPs → Senders → Add a sender**: use an
-   address you can open (for example the group's Gmail) and click the link
-   Brevo emails you. Only a verified sender can send.
-3. **SMTP & API → API keys → Generate a new API key**. Copy it once; Brevo
-   will not show it again. Never put it in GitHub.
-4. Render → `pill-reminder-api` → **Environment** → add
-   - `BREVO_API_KEY` = the key from step 3
-   - `MAIL_FROM` = the sender address from step 2
-   - `PUBLIC_BASE_URL` = `https://pill-reminder-api.onrender.com` (already in
-     `render.yaml`; change it if Render gave the API another address)
-   then **Save, rebuild and deploy**.
-5. Test: in the app tap **Forgot password?**, type your email and check the
-   inbox (and the spam folder). If nothing arrives, Render → Logs shows a line
-   starting with `[reset]` that explains why.
-
-Until the key is set, the screen still works but no email leaves the server.
-For local testing without Brevo, put `LOG_RESET_LINKS=true` in `backend/.env`:
-the code and link are printed in the terminal instead.
-
 ## Troubleshooting
 
 | You see | Fix |

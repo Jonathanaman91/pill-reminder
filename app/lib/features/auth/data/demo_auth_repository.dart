@@ -9,7 +9,8 @@ import 'auth_repository.dart';
 ///   • Password "wrongpass1" shows the "incorrect password" error.
 ///   • Registering taken@example.com shows the "already registered" error.
 ///   • Email offline@example.com shows the no-internet error.
-///   • Forgot password: the code is always 123456.
+///   • Password "temppass1" logs in as if an admin had reset the password.
+///   • Change password: any current password except "wrongpass1" works.
 class DemoAuthRepository implements AuthRepository {
   final _expired = StreamController<void>.broadcast();
   AuthUser? _user;
@@ -25,7 +26,12 @@ class DemoAuthRepository implements AuthRepository {
     await Future<void>.delayed(const Duration(milliseconds: 900));
     _throwIfOffline(email);
     if (password == 'wrongpass1') throw const ApiError('Incorrect email or password.');
-    return _user = AuthUser(id: 'demo-user', email: email.trim(), fullName: 'Demo User');
+    return _user = AuthUser(
+      id: 'demo-user',
+      email: email.trim(),
+      fullName: 'Demo User',
+      mustChangePassword: password == 'temppass1',
+    );
   }
 
   @override
@@ -44,26 +50,18 @@ class DemoAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<String> requestPasswordReset({required String email}) async {
-    await Future<void>.delayed(const Duration(milliseconds: 700));
-    _throwIfOffline(email);
-    return 'If that email has an account, we have sent it a reset code and link. '
-        'Check your inbox and spam folder.';
-  }
-
-  @override
-  Future<String> resetPassword({
-    required String email,
-    required String code,
+  Future<AuthUser> changePassword({
+    required String currentPassword,
     required String newPassword,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 700));
-    _throwIfOffline(email);
-    if (code.trim() != '123456') {
-      throw const ApiError('That code is not right.',
-          fields: {'code': 'That code is not right. Check the email and try again.'});
+    if (currentPassword == 'wrongpass1') {
+      throw const ApiError('Your current password is not right.',
+          fields: {'currentPassword': 'This is not your current password.'});
     }
-    return 'Password changed. Log in with your new password.';
+    final user = _user ?? const AuthUser(id: 'demo-user', email: 'demo@example.com', fullName: 'Demo User');
+    return _user = AuthUser(
+        id: user.id, email: user.email, fullName: user.fullName, role: user.role);
   }
 
   @override

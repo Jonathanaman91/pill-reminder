@@ -6,11 +6,7 @@ import { HttpError } from '../errors.js';
  * (`app.set('trust proxy', 1)` in app.js makes req.ip the phone's address,
  * not Render's proxy.)
  */
-export function limitPerIp({
-  max,
-  windowMs,
-  message = 'Too many searches. Please wait a few minutes and try again.',
-}) {
+export function limitPerIp({ max, windowMs }) {
   const hits = new Map(); // ip → { count, resetAt }
 
   // Forget old entries now and then, so the map can't grow forever.
@@ -31,7 +27,7 @@ export function limitPerIp({
     entry.count += 1;
     if (entry.count > max) {
       res.set('Retry-After', String(Math.ceil((entry.resetAt - now) / 1000)));
-      throw new HttpError(429, message);
+      throw new HttpError(429, 'Too many searches. Please wait a few minutes and try again.');
     }
     next();
   };

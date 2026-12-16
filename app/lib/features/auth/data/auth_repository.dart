@@ -21,16 +21,11 @@ abstract interface class AuthRepository {
     required String password,
   });
 
-  /// "Forgot password", step 1: asks the server to email a 6-digit code and a
-  /// reset link. Returns the server's message, which is the same whether or
-  /// not the email has an account. Throws [ApiError].
-  Future<String> requestPasswordReset({required String email});
-
-  /// "Forgot password", step 2: saves [newPassword] if [code] from the email
-  /// is right. Every session of the account is ended. Throws [ApiError].
-  Future<String> resetPassword({
-    required String email,
-    required String code,
+  /// Changes the password of the logged-in account ([currentPassword] may be
+  /// the temporary one an admin gave). The server ends every other session
+  /// and returns new tokens for this phone. Throws [ApiError].
+  Future<AuthUser> changePassword({
+    required String currentPassword,
     required String newPassword,
   });
 
@@ -98,29 +93,15 @@ class ApiAuthRepository implements AuthRepository {
       });
 
   @override
-  Future<String> requestPasswordReset({required String email}) =>
-      _postForMessage('/auth/forgot-password', {'email': email.trim()});
-
-  @override
-  Future<String> resetPassword({
-    required String email,
-    required String code,
+  Future<AuthUser> changePassword({
+    required String currentPassword,
     required String newPassword,
   }) =>
-      _postForMessage('/auth/reset-password', {
-        'email': email.trim(),
-        'code': code.trim(),
+      // Not under /auth/, so an expired access token is refreshed first.
+      _authenticate('/me/password', {
+        'currentPassword': currentPassword,
         'newPassword': newPassword,
       });
-
-  Future<String> _postForMessage(String path, Map<String, dynamic> body) async {
-    try {
-      final res = await _dio.post<Map<String, dynamic>>(path, data: body);
-      return res.data?['message'] as String? ?? 'Done.';
-    } catch (e) {
-      throw ApiError.from(e);
-    }
-  }
 
   @override
   Future<AuthUser> continueAsGuest() async {

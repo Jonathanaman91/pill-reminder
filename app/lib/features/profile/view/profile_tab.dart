@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/confirm_dialog.dart';
 import '../../auth/domain/auth_user.dart';
+import '../../auth/view/change_password_screen.dart';
 import '../../settings/view/reading_settings_screen.dart';
 import '../bloc/personal_profile_cubit.dart';
 import '../data/personal_profile_remote.dart';
@@ -55,6 +57,28 @@ class _ProfileView extends StatefulWidget {
 class _ProfileViewState extends State<_ProfileView> {
   late Future<HealthProfile> _health = _loadHealth();
   bool _deleting = false;
+
+  Future<void> _changePassword() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final route = MaterialPageRoute<bool>(builder: (_) => const ChangePasswordScreen());
+    final changed = await Navigator.of(context).push(route);
+    if (changed != true) return;
+    // Wait until the screen has finished sliding away: a message shown while
+    // two pages are on screen would appear on both.
+    final animation = route.animation;
+    if (animation != null && animation.status != AnimationStatus.dismissed) {
+      final closed = Completer<void>();
+      void onStatus(AnimationStatus status) {
+        if (status == AnimationStatus.dismissed && !closed.isCompleted) closed.complete();
+      }
+      animation.addStatusListener(onStatus);
+      await closed.future;
+      animation.removeStatusListener(onStatus);
+    }
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text(ChangePasswordScreen.changedMessage)));
+  }
 
   Future<HealthProfile> _loadHealth() => context.read<ProfileRepository>().load();
 
@@ -301,13 +325,24 @@ class _ProfileViewState extends State<_ProfileView> {
               const SizedBox(height: AppSpace.md),
               AppCard(
                 padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
-                child: _RowTile(
-                  icon: Icons.manage_accounts_outlined,
-                  title: 'Reminders and account',
-                  subtitle: user.isGuest
-                      ? 'Create an account or delete guest data'
-                      : 'Test reminders or log out',
-                  onTap: widget.onOpenAccount,
+                child: Column(
+                  children: [
+                    _RowTile(
+                      icon: Icons.manage_accounts_outlined,
+                      title: 'Reminders and account',
+                      subtitle: user.isGuest
+                          ? 'Create an account or delete guest data'
+                          : 'Test reminders or log out',
+                      onTap: widget.onOpenAccount,
+                    ),
+                    // A guest has no password to change.
+                    if (!user.isGuest)
+                      _RowTile(
+                        icon: Icons.lock_reset_rounded,
+                        title: 'Change password',
+                        onTap: _changePassword,
+                      ),
+                  ],
                 ),
               ),
             ],

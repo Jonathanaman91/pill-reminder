@@ -7,6 +7,7 @@ import 'package:pill_reminder/core/notifications/notification_service.dart';
 import 'package:pill_reminder/core/notifications/reminder_planner.dart';
 import 'package:pill_reminder/core/settings/app_settings.dart';
 import 'package:pill_reminder/core/theme/app_tokens.dart';
+import 'package:pill_reminder/core/widgets/app_widgets.dart';
 import 'package:pill_reminder/features/auth/data/demo_auth_repository.dart';
 import 'package:pill_reminder/features/dashboard/data/demo_dashboard_repository.dart';
 import 'package:pill_reminder/features/facilities/bloc/nearby_cubit.dart';
@@ -250,6 +251,83 @@ void main() {
       await tester.tap(find.text('Save'));
       await _wait(tester);
       expect(find.text('Mei'), findsWidgets);
+
+      await finish(tester);
+    });
+
+    // "Forgot password?" without email: the admin gives a temporary password
+    // (demo: temppass1), and the app asks for a new one before anything else.
+    testWidgets('forgot password: steps, then a temporary password must be changed', (tester) async {
+      await pumpApp(tester);
+      await tester.ensureVisible(find.text('Forgot password?'));
+      await tester.tap(find.text('Forgot password?'));
+      await _wait(tester);
+      expect(find.textContaining('Contact the Pill Reminder admin'), findsOneWidget);
+      await tester.ensureVisible(find.text('Back to log in'));
+      await tester.tap(find.text('Back to log in'));
+      await _wait(tester);
+
+      await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'jon@uts.edu.my');
+      await tester.enterText(find.widgetWithText(TextFormField, 'Password'), 'temppass1');
+      await tester.ensureVisible(find.widgetWithText(GradientButton, 'Log in'));
+      await tester.tap(find.widgetWithText(GradientButton, 'Log in'));
+      await _wait(tester);
+      expect(find.text('Choose a new password'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
+
+      await tester.enterText(find.widgetWithText(TextFormField, 'Temporary password'), 'temppass1');
+      await tester.enterText(find.widgetWithText(TextFormField, 'New password'), 'mynewpass1');
+      await tester.enterText(find.widgetWithText(TextFormField, 'Confirm new password'), 'mynewpass2');
+      await tester.ensureVisible(find.text('Save new password'));
+      await tester.tap(find.text('Save new password'));
+      await _wait(tester);
+      expect(find.text('Passwords don’t match.'), findsOneWidget);
+
+      await tester.enterText(find.widgetWithText(TextFormField, 'Confirm new password'), 'mynewpass1');
+      await tester.ensureVisible(find.text('Save new password'));
+      await tester.tap(find.text('Save new password'));
+      await _wait(tester);
+      await _wait(tester);
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.text('Password changed · other devices were logged out'), findsOneWidget);
+
+      await finish(tester);
+    });
+
+    testWidgets('Profile → Change password checks the current password', (tester) async {
+      await pumpApp(tester);
+      await tester.enterText(find.widgetWithText(TextFormField, 'Email'), 'jon@uts.edu.my');
+      await tester.enterText(find.widgetWithText(TextFormField, 'Password'), 'goodpass1');
+      await tester.ensureVisible(find.widgetWithText(GradientButton, 'Log in'));
+      await tester.tap(find.widgetWithText(GradientButton, 'Log in'));
+      await _wait(tester);
+      await _wait(tester);
+
+      await tester.tap(find.text('Profile'));
+      await _wait(tester);
+      await tester.scrollUntilVisible(find.text('Change password'), 300,
+          scrollable: find.byType(Scrollable).first);
+      await tester.ensureVisible(find.text('Change password'));
+      await tester.pump();
+      await tester.tap(find.text('Change password'));
+      await _wait(tester);
+
+      await tester.enterText(find.widgetWithText(TextFormField, 'Current password'), 'wrongpass1');
+      await tester.enterText(find.widgetWithText(TextFormField, 'New password'), 'mynewpass1');
+      await tester.enterText(find.widgetWithText(TextFormField, 'Confirm new password'), 'mynewpass1');
+      await tester.ensureVisible(find.text('Save new password'));
+      await tester.tap(find.text('Save new password'));
+      await _wait(tester);
+      expect(find.text('This is not your current password.'), findsOneWidget);
+
+      await tester.enterText(find.widgetWithText(TextFormField, 'Current password'), 'goodpass1');
+      await tester.pump(); // the old server error clears on the next frame
+      await tester.ensureVisible(find.text('Save new password'));
+      await tester.tap(find.text('Save new password'));
+      await _wait(tester);
+      expect(find.byType(NavigationBar), findsOneWidget); // back on the Profile tab
+      await tester.pump(const Duration(milliseconds: 500)); // the message slides in
+      expect(find.text('Password changed · other devices were logged out'), findsOneWidget);
 
       await finish(tester);
     });

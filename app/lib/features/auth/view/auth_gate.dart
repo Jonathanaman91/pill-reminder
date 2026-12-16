@@ -6,6 +6,7 @@ import '../../home/home_shell.dart';
 import '../../reminders/bloc/reminders_cubit.dart';
 import '../bloc/auth_bloc.dart';
 import 'account_sheet.dart';
+import 'change_password_screen.dart';
 import 'login_screen.dart';
 
 /// The app's home: shows the login screen or the dashboard depending on
@@ -78,6 +79,10 @@ class _AuthGateState extends State<AuthGate> {
             // background instead of flashing a spinner.
             AuthStatus.unknown => const Scaffold(key: ValueKey('unknown')),
             AuthStatus.unauthenticated => const LoginScreen(key: ValueKey('login')),
+            // Logged in with a temporary password from the admin ("Forgot
+            // password?"): a new password comes before anything else.
+            AuthStatus.authenticated when state.user!.mustChangePassword =>
+              const ChangePasswordScreen(key: ValueKey('must-change-password'), mustChange: true),
             AuthStatus.authenticated => HomeShell(
                 // A new key per user gives each account fresh screens and BLoCs.
                 key: ValueKey('home-${state.user!.id}'),

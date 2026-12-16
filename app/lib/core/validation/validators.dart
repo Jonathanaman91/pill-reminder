@@ -35,14 +35,6 @@ abstract final class Validators {
     return null;
   }
 
-  /// The 6-digit code from the "reset your password" email.
-  static String? resetCode(String? value) {
-    final v = value?.trim() ?? '';
-    if (v.isEmpty) return 'Enter the 6-digit code.';
-    if (!RegExp(r'^\d{6}$').hasMatch(v)) return 'Enter the 6-digit code from the email.';
-    return null;
-  }
-
   static String? Function(String?) matches(String Function() other) =>
       (value) => value != other() ? 'Passwords don’t match.' : null;
 

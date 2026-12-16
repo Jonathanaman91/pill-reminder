@@ -6,6 +6,7 @@ class AuthUser extends Equatable {
     required this.email,
     required this.fullName,
     this.role = 'user',
+    this.mustChangePassword = false,
   });
 
   /// Someone using the app without an account. Everything they add stays in
@@ -19,6 +20,7 @@ class AuthUser extends Equatable {
         email: json['email'] as String,
         fullName: json['fullName'] as String,
         role: json['role'] as String? ?? 'user',
+        mustChangePassword: json['mustChangePassword'] as bool? ?? false,
       );
 
   final String id;
@@ -26,13 +28,18 @@ class AuthUser extends Equatable {
   final String fullName;
   final String role;
 
+  /// True after an admin gave this account a temporary password ("Forgot
+  /// password?"): the app asks for a new password before anything else.
+  final bool mustChangePassword;
+
   bool get isGuest => id == guestId;
 
   String get firstName => fullName.trim().split(RegExp(r'\s+')).first;
 
   Map<String, dynamic> toJson() =>
-      {'id': id, 'email': email, 'fullName': fullName, 'role': role};
+      {'id': id, 'email': email, 'fullName': fullName, 'role': role,
+        'mustChangePassword': mustChangePassword};
 
   @override
-  List<Object?> get props => [id, email, fullName, role];
+  List<Object?> get props => [id, email, fullName, role, mustChangePassword];
 }

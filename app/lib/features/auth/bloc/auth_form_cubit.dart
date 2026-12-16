@@ -20,7 +20,7 @@ final class AuthFormState extends Equatable {
   List<Object?> get props => [submitting, error, fieldErrors];
 }
 
-/// ViewModel for the login, register and forgot-password forms. The session itself lives in
+/// ViewModel for the login, register and change-password forms. The session itself lives in
 /// AuthBloc; this cubit only tracks "sending…" and the errors to display.
 class AuthFormCubit extends Cubit<AuthFormState> {
   AuthFormCubit(this._repository) : super(const AuthFormState());
@@ -37,16 +37,12 @@ class AuthFormCubit extends Cubit<AuthFormState> {
   }) =>
       _submit(() => _repository.register(fullName: fullName, email: email, password: password));
 
-  /// Returns the server's message, or null if it failed (error shown in state).
-  Future<String?> requestPasswordReset({required String email}) =>
-      _submit(() => _repository.requestPasswordReset(email: email));
-
-  Future<String?> resetPassword({
-    required String email,
-    required String code,
+  Future<AuthUser?> changePassword({
+    required String currentPassword,
     required String newPassword,
   }) =>
-      _submit(() => _repository.resetPassword(email: email, code: code, newPassword: newPassword));
+      _submit(() => _repository.changePassword(
+          currentPassword: currentPassword, newPassword: newPassword));
 
   /// Called when the user edits a field, so an old server error disappears.
   void clearFieldError(String field) {
@@ -57,13 +53,13 @@ class AuthFormCubit extends Cubit<AuthFormState> {
     ));
   }
 
-  Future<T?> _submit<T extends Object>(Future<T> Function() action) async {
+  Future<AuthUser?> _submit(Future<AuthUser> Function() action) async {
     if (state.submitting) return null; // ignore double taps
     emit(const AuthFormState(submitting: true));
     try {
-      final result = await action();
+      final user = await action();
       emit(const AuthFormState());
-      return result;
+      return user;
     } catch (e) {
       final error = ApiError.from(e);
       emit(AuthFormState(
