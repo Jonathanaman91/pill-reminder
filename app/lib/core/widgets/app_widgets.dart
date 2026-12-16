@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/app_tokens.dart';
 
@@ -28,8 +29,8 @@ class AppCard extends StatelessWidget {
     final side = selected
         ? BorderSide(color: c.accent, width: 2)
         : c.cardBorder != null
-            ? BorderSide(color: c.cardBorder!, width: 1.5)
-            : BorderSide.none;
+        ? BorderSide(color: c.cardBorder!, width: 1.5)
+        : BorderSide.none;
     const radius = BorderRadius.all(Radius.circular(AppRadius.card));
     return Material(
       color: color ?? c.surface,
@@ -87,12 +88,7 @@ class GradientButton extends StatelessWidget {
 
 /// The small rounded "pill" that says what state a dose is in.
 class StatusBadge extends StatelessWidget {
-  const StatusBadge({
-    super.key,
-    required this.label,
-    required this.icon,
-    this.tone = BadgeTone.accent,
-  });
+  const StatusBadge({super.key, required this.label, required this.icon, this.tone = BadgeTone.accent});
 
   final String label;
   final IconData icon;
@@ -119,11 +115,9 @@ class StatusBadge extends StatelessWidget {
           const SizedBox(width: AppSpace.xs),
           Text(
             label,
-            style: Theme.of(context).textTheme.labelMedium?.tabular.copyWith(
-                  color: fg,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.labelMedium?.tabular.copyWith(color: fg, fontSize: 12, fontWeight: FontWeight.w600),
           ),
         ],
       ),
@@ -148,9 +142,7 @@ class SectionLabel extends StatelessWidget {
       children: [
         Icon(icon, size: 18, color: c.accent),
         const SizedBox(width: AppSpace.sm),
-        Expanded(
-          child: Text(label, style: Theme.of(context).textTheme.titleSmall),
-        ),
+        Expanded(child: Text(label, style: Theme.of(context).textTheme.titleSmall)),
         ?trailing,
       ],
     );
@@ -160,11 +152,7 @@ class SectionLabel extends StatelessWidget {
 /// The large gradient header card at the top of a tab ("History",
 /// "Nearby care", "My profile"), with white text.
 class GradientHeader extends StatelessWidget {
-  const GradientHeader({
-    super.key,
-    required this.child,
-    this.padding = const EdgeInsets.all(AppSpace.lg),
-  });
+  const GradientHeader({super.key, required this.child, this.padding = const EdgeInsets.all(AppSpace.lg)});
 
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -218,6 +206,37 @@ class FilterChipsRow<T> extends StatelessWidget {
             visualDensity: VisualDensity.compact,
           ),
       ],
+    );
+  }
+}
+
+/// The green gradient app bar of a form screen ("Add medication", "Health
+/// profile", "Reading settings"). The gradient is painted behind the whole
+/// bar, status bar included, so the white title is always readable.
+class GradientAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const GradientAppBar({super.key, required this.title, this.actions});
+
+  final Widget title;
+  final List<Widget>? actions;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(gradient: context.colors.brandGradient),
+      child: AppBar(
+        title: title,
+        actions: actions,
+        foregroundColor: Colors.white,
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
+        titleTextStyle: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white),
+      ),
     );
   }
 }

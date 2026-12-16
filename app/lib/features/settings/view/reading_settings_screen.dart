@@ -57,12 +57,8 @@ class ReadingSettingsScreen extends StatelessWidget {
     final c = context.colors;
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: GradientAppBar(
         title: const Text('Reading settings'),
-        foregroundColor: Colors.white,
-        backgroundColor: Colors.transparent,
-        titleTextStyle: text.titleLarge?.copyWith(color: Colors.white),
-        flexibleSpace: DecoratedBox(decoration: BoxDecoration(gradient: c.brandGradient)),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(AppSpace.screen, AppSpace.md, AppSpace.screen, AppSpace.xxl),

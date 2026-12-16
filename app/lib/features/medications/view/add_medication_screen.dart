@@ -306,14 +306,8 @@ class _AddMedicationFormState extends State<_AddMedicationForm> {
         }
       },
       child: Scaffold(
-        appBar: AppBar(
+        appBar: GradientAppBar(
           title: Text(_editing == null ? 'Add medication' : 'Edit medication'),
-          foregroundColor: Colors.white,
-          backgroundColor: Colors.transparent,
-          titleTextStyle: text.titleLarge?.copyWith(color: Colors.white),
-          flexibleSpace: DecoratedBox(
-            decoration: BoxDecoration(gradient: context.colors.brandGradient),
-          ),
         ),
         body: Form(
           key: _formKey,
