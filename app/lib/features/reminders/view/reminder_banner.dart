@@ -48,13 +48,13 @@ class ReminderBanner extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.fromLTRB(
                     AppRadius.cardPadding, AppSpace.md, AppSpace.sm, AppSpace.md),
-                decoration: const BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.all(Radius.circular(AppRadius.card)),
+                decoration: BoxDecoration(
+                  color: context.colors.dangerSoft,
+                  borderRadius: const BorderRadius.all(Radius.circular(AppRadius.card)),
                 ),
                 child: Row(
                   children: [
-                    Icon(content.icon, color: AppColors.danger, size: 22),
+                    Icon(content.icon, color: context.colors.danger, size: 22),
                     const SizedBox(width: AppSpace.md),
                     Expanded(
                       child: Column(

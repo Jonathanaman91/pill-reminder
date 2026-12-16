@@ -6,7 +6,9 @@ import 'package:intl/intl.dart';
 
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/validation/validators.dart';
+import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/confirm_dialog.dart';
+import '../../../core/widgets/form_illustration.dart';
 import '../../../core/widgets/submit_button.dart';
 import '../bloc/add_medication_cubit.dart';
 import '../data/medication_repository.dart';
@@ -113,7 +115,6 @@ class _AddMedicationFormState extends State<_AddMedicationForm> {
     final choice = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
-      backgroundColor: AppColors.surface,
       builder: (sheet) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -130,9 +131,9 @@ class _AddMedicationFormState extends State<_AddMedicationForm> {
             ),
             if (canRemove)
               ListTile(
-                leading: const Icon(Icons.delete_outline_rounded, color: AppColors.danger),
+                leading: Icon(Icons.delete_outline_rounded, color: context.colors.danger),
                 title: Text(savedPhoto == null ? 'Remove photo' : 'Go back to the saved photo',
-                    style: const TextStyle(color: AppColors.danger)),
+                    style: TextStyle(color: context.colors.danger)),
                 onTap: () => Navigator.pop(sheet, 'remove'),
               ),
             const SizedBox(height: AppSpace.sm),
@@ -272,7 +273,7 @@ class _AddMedicationFormState extends State<_AddMedicationForm> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialog, true),
-            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+            style: TextButton.styleFrom(foregroundColor: context.colors.danger),
             child: const Text('Discard'),
           ),
         ],
@@ -307,8 +308,12 @@ class _AddMedicationFormState extends State<_AddMedicationForm> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(_editing == null ? 'Add medication' : 'Edit medication'),
-          backgroundColor: AppColors.background,
-          scrolledUnderElevation: 0,
+          foregroundColor: Colors.white,
+          backgroundColor: Colors.transparent,
+          titleTextStyle: text.titleLarge?.copyWith(color: Colors.white),
+          flexibleSpace: DecoratedBox(
+            decoration: BoxDecoration(gradient: context.colors.brandGradient),
+          ),
         ),
         body: Form(
           key: _formKey,
@@ -317,9 +322,6 @@ class _AddMedicationFormState extends State<_AddMedicationForm> {
             padding: const EdgeInsets.fromLTRB(
                 AppSpace.screen, AppSpace.sm, AppSpace.screen, AppSpace.xxl),
             children: [
-              PhotoSlot(path: state.photoPath, onTap: state.submitting ? null : _choosePhoto),
-              const SizedBox(height: AppSpace.xl),
-
               TextFormField(
                 controller: _name,
                 textCapitalization: TextCapitalization.words,
@@ -328,23 +330,18 @@ class _AddMedicationFormState extends State<_AddMedicationForm> {
                 decoration: const InputDecoration(
                   labelText: 'Medication name',
                   hintText: 'e.g. Metformin',
+                  prefixIcon: Icon(Icons.medication_outlined),
                 ),
               ),
+              const SizedBox(height: AppSpace.md),
+              PhotoSlot(path: state.photoPath, onTap: state.submitting ? null : _choosePhoto),
 
               _Section(
                 label: 'Form',
-                child: Wrap(
-                  spacing: AppSpace.sm,
-                  runSpacing: AppSpace.sm,
-                  children: [
-                    for (final f in DosageForm.values)
-                      ChoiceChip(
-                        label: Text(f.label),
-                        selected: state.form == f,
-                        onSelected: (_) => _cubit.setForm(f),
-                        showCheckmark: false,
-                      ),
-                  ],
+                icon: Icons.category_outlined,
+                child: _FormGrid(
+                  selected: state.form,
+                  onSelected: _cubit.setForm,
                 ),
               ),
 
@@ -374,6 +371,7 @@ class _AddMedicationFormState extends State<_AddMedicationForm> {
 
               _Section(
                 label: 'Strength',
+                icon: Icons.science_outlined,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -414,6 +412,7 @@ class _AddMedicationFormState extends State<_AddMedicationForm> {
               if (state.form.countable)
                 _Section(
                   label: 'Each dose',
+                  icon: Icons.medication_liquid_outlined,
                   child: _QuantityStepper(
                     quantity: state.quantity,
                     noun: state.form.name,
@@ -423,6 +422,7 @@ class _AddMedicationFormState extends State<_AddMedicationForm> {
 
               _Section(
                 label: 'Reminder times',
+                icon: Icons.alarm_rounded,
                 error: state.showErrors ? state.timesError : null,
                 child: Wrap(
                   spacing: AppSpace.sm,
@@ -448,6 +448,7 @@ class _AddMedicationFormState extends State<_AddMedicationForm> {
 
               _Section(
                 label: 'Repeat',
+                icon: Icons.repeat_rounded,
                 error: state.showErrors ? state.daysError : null,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -455,7 +456,7 @@ class _AddMedicationFormState extends State<_AddMedicationForm> {
                     SegmentedButton<bool>(
                       segments: const [
                         ButtonSegment(value: true, label: Text('Every day')),
-                        ButtonSegment(value: false, label: Text('Some days')),
+                        ButtonSegment(value: false, label: Text('Choose days')),
                       ],
                       selected: {state.everyDay},
                       onSelectionChanged: (s) => _cubit.setEveryDay(s.first),
@@ -489,6 +490,7 @@ class _AddMedicationFormState extends State<_AddMedicationForm> {
 
               _Section(
                 label: 'Dates',
+                icon: Icons.calendar_month_outlined,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -523,6 +525,7 @@ class _AddMedicationFormState extends State<_AddMedicationForm> {
 
               _Section(
                 label: 'Instructions (optional)',
+                icon: Icons.notes_rounded,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -555,7 +558,7 @@ class _AddMedicationFormState extends State<_AddMedicationForm> {
               if (state.saveError != null) ...[
                 const SizedBox(height: AppSpace.lg),
                 Text(state.saveError!,
-                    style: text.bodyMedium?.copyWith(color: AppColors.danger)),
+                    style: text.bodyMedium?.copyWith(color: context.colors.danger)),
               ],
             ],
           ),
@@ -580,9 +583,10 @@ class _AddMedicationFormState extends State<_AddMedicationForm> {
 
 /// A labelled group of fields, with an optional error under it.
 class _Section extends StatelessWidget {
-  const _Section({required this.label, required this.child, this.error});
+  const _Section({required this.label, required this.icon, required this.child, this.error});
 
   final String label;
+  final IconData icon;
   final Widget child;
   final String? error;
 
@@ -594,15 +598,87 @@ class _Section extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(label, style: text.labelMedium),
+          SectionLabel(label, icon: icon),
           const SizedBox(height: AppSpace.sm),
           child,
           if (error != null) ...[
             const SizedBox(height: AppSpace.sm),
-            Text(error!, style: text.bodyMedium?.copyWith(color: AppColors.danger)),
+            Text(error!, style: text.bodyMedium?.copyWith(color: context.colors.danger)),
           ],
         ],
       ),
+    );
+  }
+}
+
+/// The eight dosage forms as illustrated buttons, four to a row. The
+/// chosen one gets an accent outline and a check mark.
+class _FormGrid extends StatelessWidget {
+  const _FormGrid({required this.selected, required this.onSelected});
+
+  final DosageForm selected;
+  final ValueChanged<DosageForm> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    final text = Theme.of(context).textTheme;
+    return GridView.count(
+      crossAxisCount: 4,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: AppSpace.sm,
+      crossAxisSpacing: AppSpace.sm,
+      childAspectRatio: 0.82,
+      children: [
+        for (final f in DosageForm.values)
+          Semantics(
+            button: true,
+            selected: f == selected,
+            child: Material(
+              color: f == selected ? c.accentSoft : c.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: const BorderRadius.all(Radius.circular(AppRadius.cardInner)),
+                side: BorderSide(
+                  color: f == selected ? c.accent : (c.cardBorder ?? c.divider),
+                  width: f == selected ? 2 : 1,
+                ),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => onSelected(f),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          FormIllustration(form: f, size: 36),
+                          const SizedBox(height: AppSpace.xs),
+                          Text(
+                            f.label,
+                            style: text.labelMedium?.copyWith(
+                              color: f == selected ? c.accent : c.ink,
+                              fontWeight: f == selected ? FontWeight.w700 : FontWeight.w500,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (f == selected)
+                      Positioned(
+                        top: 4,
+                        right: 4,
+                        child: Icon(Icons.check_circle_rounded, size: 18, color: c.accent),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

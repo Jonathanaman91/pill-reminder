@@ -95,10 +95,10 @@ class _Pin extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
+          duration: context.motion(const Duration(milliseconds: 160)),
           decoration: BoxDecoration(
             // The selected place uses the accent; all others stay ink.
-            color: selected ? AppColors.accent : AppColors.ink,
+            color: selected ? context.colors.gradientEnd : context.colors.gradientStart,
             shape: BoxShape.circle,
             border: Border.all(color: Colors.white, width: 2),
           ),

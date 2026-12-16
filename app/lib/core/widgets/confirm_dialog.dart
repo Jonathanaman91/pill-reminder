@@ -36,7 +36,7 @@ Future<bool> showConfirmDialog(
     builder: (dialog) {
       void close(bool result) => Navigator.pop(dialog, result);
       return AlertDialog(
-        backgroundColor: AppColors.surface,
+        backgroundColor: context.colors.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         // Buttons (radius 8) sit 24 px inside the dialog → outer radius 8 + 24.
@@ -57,7 +57,7 @@ Future<bool> showConfirmDialog(
               FilledButton.tonal(onPressed: () => close(true), child: Text(confirmLabel)),
             ConfirmStyle.destructive => TextButton(
                 onPressed: () => close(true),
-                style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+                style: TextButton.styleFrom(foregroundColor: context.colors.danger),
                 child: Text(confirmLabel),
               ),
           },

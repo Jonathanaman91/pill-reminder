@@ -103,8 +103,12 @@ class _ProfileFormState extends State<_ProfileForm> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Health profile'),
-        backgroundColor: AppColors.background,
-        scrolledUnderElevation: 0,
+        foregroundColor: Colors.white,
+        backgroundColor: Colors.transparent,
+        titleTextStyle: text.titleLarge?.copyWith(color: Colors.white),
+        flexibleSpace: DecoratedBox(
+          decoration: BoxDecoration(gradient: context.colors.brandGradient),
+        ),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(AppSpace.screen, AppSpace.sm, AppSpace.screen, AppSpace.xxl),
@@ -226,7 +230,7 @@ class _ProfileFormState extends State<_ProfileForm> {
 
           if (state.error != null) ...[
             const SizedBox(height: AppSpace.lg),
-            Text(state.error!, style: text.bodyMedium?.copyWith(color: AppColors.danger)),
+            Text(state.error!, style: text.bodyMedium?.copyWith(color: context.colors.danger)),
           ],
         ],
       ),

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_tokens.dart';
+import 'app_widgets.dart';
 
-/// The screen's primary button. Shows a spinner while the request runs.
+/// The screen's primary button (blue → purple). Shows a spinner while the
+/// request runs.
 class SubmitButton extends StatelessWidget {
   const SubmitButton({
     super.key,
@@ -17,16 +19,16 @@ class SubmitButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FilledButton(
+    return GradientButton(
       onPressed: submitting ? null : onPressed,
       child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 180),
+        duration: context.motion(const Duration(milliseconds: 180)),
         child: submitting
-            ? const SizedBox.square(
-                key: ValueKey('busy'),
+            ? SizedBox.square(
+                key: const ValueKey('busy'),
                 dimension: 20,
                 child: CircularProgressIndicator(
-                    strokeWidth: 2, color: AppColors.inkSecondary),
+                    strokeWidth: 2, color: context.colors.inkSecondary),
               )
             : Text(label, key: const ValueKey('label')),
       ),

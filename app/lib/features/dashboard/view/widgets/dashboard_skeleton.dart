@@ -13,8 +13,8 @@ class DashboardSkeleton extends StatelessWidget {
     return Semantics(
       label: 'Loading today’s schedule',
       child: Shimmer.fromColors(
-        baseColor: AppColors.surfaceMuted,
-        highlightColor: AppColors.surface,
+        baseColor: context.colors.surfaceMuted,
+        highlightColor: context.colors.surface,
         child: ListView(
           physics: const NeverScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(

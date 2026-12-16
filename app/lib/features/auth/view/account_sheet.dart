@@ -22,7 +22,7 @@ Future<void> showAccountSheet(BuildContext context, AuthUser user) {
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
-    backgroundColor: AppColors.surface,
+    backgroundColor: context.colors.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.card)),
     ),
@@ -114,8 +114,8 @@ class _AccountSheet extends StatelessWidget {
               onPressed: onLogOut,
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size(0, 48),
-                foregroundColor: AppColors.danger,
-                side: const BorderSide(color: AppColors.divider),
+                foregroundColor: context.colors.danger,
+                side: BorderSide(color: context.colors.divider),
                 shape: const RoundedRectangleBorder(
                   borderRadius: BorderRadius.all(Radius.circular(AppRadius.control)),
                 ),
@@ -146,7 +146,7 @@ class _ProfileRow extends StatelessWidget {
         borderRadius: const BorderRadius.all(Radius.circular(AppRadius.control)),
         child: Row(
           children: [
-            const Icon(Icons.favorite_border_rounded, color: AppColors.inkSecondary),
+            Icon(Icons.favorite_border_rounded, color: context.colors.inkSecondary),
             const SizedBox(width: AppSpace.md),
             Expanded(
               child: Column(
@@ -163,7 +163,7 @@ class _ProfileRow extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: AppColors.inkSecondary),
+            Icon(Icons.chevron_right_rounded, color: context.colors.inkSecondary),
           ],
         ),
       ),
@@ -194,7 +194,7 @@ class _RemindersRow extends StatelessWidget {
       children: [
         Icon(
           on ? Icons.notifications_active_rounded : Icons.notifications_off_rounded,
-          color: on ? AppColors.inkSecondary : AppColors.danger,
+          color: on ? context.colors.inkSecondary : context.colors.danger,
         ),
         const SizedBox(width: AppSpace.md),
         Expanded(

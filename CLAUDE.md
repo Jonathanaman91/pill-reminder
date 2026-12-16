@@ -8,9 +8,12 @@ Android app in Flutter + Node.js backend + PostgreSQL. ITPM group constraint:
 - `app/` — Flutter app (BLoC/Cubit, flutter_bloc 9, Equatable)
   - `lib/core/` — theme tokens, Dio API client + JWT refresh interceptor, SQLite (sqflite, DB version 4),
     sync outbox, notifications, validators, shared widgets (incl. `confirm_dialog.dart`)
+  - `lib/core/settings/` — `SettingsCubit` (dark mode, text size, high contrast, reduce motion; saved with
+    shared_preferences) and `ReadingSettingsScope` (min text scale; the phone's larger size wins)
   - `lib/features/` — auth, dashboard (Today), medications (list tab + add/edit form + photo), reminders,
-    history (last 30 days), profile (health profile), facilities (Nearby map),
-    home (bottom nav: Today / Medications / History / Nearby)
+    history (last 30 days), profile (Profile tab + health profile form; display name/photo kept on the phone
+    by `PersonalProfileCubit`), settings (Reading settings screen), facilities (Nearby map),
+    home (bottom nav: Today / Meds / History / Nearby / Profile)
   - `test/` — unit/widget tests; `medication_local_source_test.dart` and `guest_mode_test.dart` run real SQLite via
     the dev-only `sqflite_common_ffi` (each test file sets its own temp database folder)
 - `release/` — exported APKs (ignored by git) + README with the build command
@@ -92,14 +95,23 @@ Admin panel (from `admin/`):
   a user's medication names. Admin panel keeps the refresh token in `sessionStorage` and shares one in-flight refresh call
   (a refresh token used twice revokes every session).
 
-## UI rules (strict — from the project brief)
-- No "AI slop": no random gradients, glows, heavy shadows, filler badges, or random italics.
-- One accent colour (`AppColors.accent` #0B7A5E) for primary actions; high-contrast, concise headlines.
+## UI rules (strict; brand look agreed by the group, Dec 2026)
+- Brand look copied from a teammate's redesign (APK + video, 2026-12-15; Jonathan chose it on 2026-12-16):
+  blue → purple gradient (`gradientStart` #2F5AD6 → `gradientEnd` #7B2FE0) only on header cards
+  (`GradientHeader`), form app bars and the screen's main button (`GradientButton`/`SubmitButton`).
+  No other gradients, glows, heavy shadows, filler badges or random italics.
+- One accent colour (`AppPalette.accent` #3F3BD1) for selected chips, text buttons and progress;
+  `danger` only for missed doses, deletes and warnings. High-contrast, concise headlines.
+- Read colours with `context.colors` (an `AppPalette` ThemeExtension: light, dark, and high-contrast versions).
+  Never hard-code a colour in a screen, or dark mode / high contrast break. `AppColors` no longer exists.
 - Tabular figures for all numbers (`.tabular` TextStyle extension).
-- Group with whitespace (AppSpace), not borders. Nested radius: inner = outer − padding (`AppRadius.cardInner`).
-- One icon family, uniform size/weight.
-- Every async action has an explicit loading state and SnackBar feedback.
-- Use the tokens in `lib/core/theme/` rather than hard-coded values.
+- White rounded cards (`AppCard`) on the tinted background; `StatusBadge` for dose states; `SectionLabel` for
+  form sections; `FormIllustration` draws the 8 dosage forms (no image assets).
+- Animations use `context.motion(...)`, so Reduce motion (or the phone's setting) turns them off; the
+  events carousel stops sliding by itself.
+- One icon family, uniform size/weight. Every async action has an explicit loading state and SnackBar feedback.
+- Use the tokens in `lib/core/theme/` rather than hard-coded values. The admin panel (`admin/src/styles.css`)
+  still has the old green tokens; switching it is an open choice.
 
 ## Security rules
 - Never commit `.env`, and never print, log or paste the Neon connection string or any password.
@@ -108,6 +120,9 @@ Admin panel (from `admin/`):
 ## Status / next work
 - Done: all six brief features (JWT auth, BLoC dashboard, GPS Nearby, camera/gallery + validation, SQLite offline cache, notifications); backend deployed.
   Web Admin Panel built and tested locally (users, global medication database, activity log).
+- Dec 2026 UI update (teammate's design): five tabs, dark mode, Reading settings, Profile tab, Today ring +
+  events carousel (sample events, no photos) + tips + All/Remaining/Logged filters, illustrated form buttons,
+  Meds search, History 7/30-day cards + filters + folding days, Nearby search + hideable map. 89 tests pass.
 - To do: deploy the admin panel (push, then sync the Render Blueprint; see DEPLOY.md step 7), let the app's
   "Add medication" form search the catalog (needs a user-facing `GET /catalog` endpoint), admin screen for facilities,
   technical report, optional Play Store release (needs a real upload key; release currently signs with the debug key),

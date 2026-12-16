@@ -124,7 +124,10 @@ class _LoginFormState extends State<_LoginForm> {
                   validator: Validators.email,
                   forceErrorText: form.fieldErrors['email'],
                   onChanged: (_) => cubit.clearFieldError('email'),
-                  decoration: const InputDecoration(labelText: 'Email'),
+                  decoration: const InputDecoration(
+                    labelText: 'Email',
+                    prefixIcon: Icon(Icons.mail_outline_rounded),
+                  ),
                 ),
                 const SizedBox(height: AppSpace.lg),
                 PasswordField(

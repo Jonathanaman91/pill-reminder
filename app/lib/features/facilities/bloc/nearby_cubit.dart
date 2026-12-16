@@ -26,6 +26,7 @@ final class NearbyState extends Equatable {
     this.result,
     this.filter = FacilityFilter.all,
     this.open24Only = false,
+    this.query = '',
     this.selectedId,
     this.error,
   });
@@ -36,14 +37,25 @@ final class NearbyState extends Equatable {
   final NearbyFacilities? result;
   final FacilityFilter filter;
   final bool open24Only;
+
+  /// Search text, matched against the name and address.
+  final String query;
   final String? selectedId;
   final String? error;
 
-  /// The list after the chips are applied (nearest first).
-  List<Facility> get visible => [
-        for (final f in result?.facilities ?? const <Facility>[])
-          if (filter.matches(f) && (!open24Only || f.is24Hours)) f,
-      ];
+  /// The list after the chips and the search are applied (nearest first).
+  List<Facility> get visible {
+    final q = query.trim().toLowerCase();
+    return [
+      for (final f in result?.facilities ?? const <Facility>[])
+        if (filter.matches(f) &&
+            (!open24Only || f.is24Hours) &&
+            (q.isEmpty ||
+                f.name.toLowerCase().contains(q) ||
+                (f.address ?? '').toLowerCase().contains(q)))
+          f,
+    ];
+  }
 
   Facility? get selected {
     for (final f in result?.facilities ?? const <Facility>[]) {
@@ -59,6 +71,7 @@ final class NearbyState extends Equatable {
     NearbyFacilities? result,
     FacilityFilter? filter,
     bool? open24Only,
+    String? query,
     String? Function()? selectedId,
     String? Function()? error,
   }) =>
@@ -69,13 +82,14 @@ final class NearbyState extends Equatable {
         result: result ?? this.result,
         filter: filter ?? this.filter,
         open24Only: open24Only ?? this.open24Only,
+        query: query ?? this.query,
         selectedId: selectedId != null ? selectedId() : this.selectedId,
         error: error != null ? error() : this.error,
       );
 
   @override
   List<Object?> get props =>
-      [status, latitude, longitude, result?.fetchedAt, result?.facilities, filter, open24Only, selectedId, error];
+      [status, latitude, longitude, result?.fetchedAt, result?.facilities, filter, open24Only, query, selectedId, error];
 }
 
 /// ViewModel for the Nearby screen: find the phone → ask for places → filter.
@@ -137,6 +151,12 @@ class NearbyCubit extends Cubit<NearbyState> {
       emit(state.copyWith(filter: filter, selectedId: () => null));
 
   void toggleOpen24() => emit(state.copyWith(open24Only: !state.open24Only, selectedId: () => null));
+
+  void setQuery(String query) => emit(state.copyWith(query: query, selectedId: () => null));
+
+  /// Clears the chips and the search.
+  void showAll() => emit(state.copyWith(
+      filter: FacilityFilter.all, open24Only: false, query: '', selectedId: () => null));
 
   void select(String? id) => emit(state.copyWith(selectedId: () => id));
 

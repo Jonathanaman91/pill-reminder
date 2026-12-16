@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_tokens.dart';
+import '../../../../core/widgets/app_widgets.dart';
 import '../../../../core/widgets/medication_photo.dart';
 import '../../domain/today_dose.dart';
 
-/// The featured dose. Holds the screen's ONE accent-coloured button.
+/// The featured dose, with the screen's main "Mark as taken" button.
 class NextDoseCard extends StatelessWidget {
   const NextDoseCard({
     super.key,
@@ -34,17 +35,19 @@ class NextDoseCard extends StatelessWidget {
     };
   }
 
+  String get _label => switch (dose.status) {
+        DoseStatus.upcoming => 'Next dose',
+        DoseStatus.missed => 'Missed dose',
+        _ => 'Dose due',
+      };
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final c = context.colors;
     final isMissed = dose.status == DoseStatus.missed;
 
-    return Container(
-      padding: const EdgeInsets.all(AppRadius.cardPadding),
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.all(Radius.circular(AppRadius.card)),
-      ),
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -56,6 +59,14 @@ class NextDoseCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
+                      children: [
+                        Icon(Icons.alarm_rounded, size: 16, color: isMissed ? c.danger : c.accent),
+                        const SizedBox(width: AppSpace.xs),
+                        Text(_label, style: text.labelMedium?.copyWith(color: c.ink)),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpace.xs),
+                    Row(
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
                       children: [
@@ -64,15 +75,18 @@ class NextDoseCard extends StatelessWidget {
                           style: text.displaySmall?.tabular,
                         ),
                         const SizedBox(width: AppSpace.sm),
-                        Text(
-                          _relative,
-                          style: text.labelMedium?.tabular.copyWith(
-                            color: isMissed ? AppColors.danger : null,
+                        Flexible(
+                          child: Text(
+                            _relative,
+                            style: text.labelMedium?.tabular.copyWith(
+                              color: isMissed ? c.danger : c.accent,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: AppSpace.md),
+                    const SizedBox(height: AppSpace.sm),
                     Text(dose.name, style: text.titleLarge),
                     const SizedBox(height: AppSpace.xs),
                     Text(dose.detailLabel, style: text.bodyMedium?.tabular),
@@ -81,32 +95,28 @@ class NextDoseCard extends StatelessWidget {
               ),
               if (dose.photo != null) ...[
                 const SizedBox(width: AppSpace.md),
-                // Photo sits inside the card's padding → radius = card − padding (8).
-                MedicationPhoto(source: dose.photo!, radius: AppRadius.cardInner, size: 64),
+                MedicationPhoto(source: dose.photo!, radius: AppRadius.cardInner, size: 72),
               ],
             ],
           ),
-          const SizedBox(height: AppSpace.xl),
+          const SizedBox(height: AppSpace.lg),
           Row(
             children: [
               Expanded(
-                // Radius comes from the theme: AppRadius.control = card − padding.
-                child: FilledButton.icon(
+                child: GradientButton(
                   onPressed: busy ? null : onTake,
                   icon: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 180),
+                    duration: context.motion(const Duration(milliseconds: 180)),
                     child: busy
-                        ? const SizedBox.square(
-                            key: ValueKey('busy'),
+                        ? SizedBox.square(
+                            key: const ValueKey('busy'),
                             dimension: 18,
-                            // The button is disabled while saving, so use
-                            // ink (not white) to stay visible on its grey fill.
                             child: CircularProgressIndicator(
-                                strokeWidth: 2, color: AppColors.inkSecondary),
+                                strokeWidth: 2, color: c.inkSecondary),
                           )
                         : const Icon(Icons.check_rounded, key: ValueKey('idle')),
                   ),
-                  label: Text(isMissed ? 'Mark as taken late' : 'Mark as taken'),
+                  child: Text(isMissed ? 'Mark as taken late' : 'Mark as taken'),
                 ),
               ),
               const SizedBox(width: AppSpace.sm),

@@ -7,6 +7,7 @@ import 'package:shimmer/shimmer.dart';
 
 import '../../../core/theme/app_tokens.dart';
 import '../../../core/utils/launchers.dart';
+import '../../../core/widgets/app_widgets.dart';
 import '../../../core/widgets/message_view.dart';
 import '../bloc/nearby_cubit.dart';
 import '../data/facility_repository.dart';
@@ -70,28 +71,36 @@ class _NearbyViewState extends State<_NearbyView> {
     ..showSnackBar(SnackBar(content: Text(message)));
 
   void _fitTo(NearbyState state) {
+    if (state.latitude == null) return;
     final points = [
       LatLng(state.latitude!, state.longitude!),
       for (final f in state.visible.take(5)) LatLng(f.latitude, f.longitude),
     ];
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _map.fitCamera(CameraFit.coordinates(
+      try {
+        _map.fitCamera(CameraFit.coordinates(
         coordinates: points,
         padding: const EdgeInsets.all(40),
         maxZoom: 16,
       ));
+      } catch (_) {
+        // The map is hidden (not built), so there is nothing to move.
+      }
     });
   }
 
   Future<void> _open(Facility f) async {
     final cubit = context.read<NearbyCubit>()..select(f.id);
-    _map.move(LatLng(f.latitude, f.longitude), 16);
+    try {
+      _map.move(LatLng(f.latitude, f.longitude), 16);
+    } catch (_) {
+      // Map hidden.
+    }
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      backgroundColor: AppColors.surface,
       builder: (_) => FacilitySheet(
         facility: f,
         onDirections: () => _directions(f),
@@ -110,10 +119,14 @@ class _NearbyViewState extends State<_NearbyView> {
         bottom: false,
         child: BlocConsumer<NearbyCubit, NearbyState>(
           // After "search again", re-fit the map around the new results.
+          // and whenever the chips or the search change what is shown.
           listenWhen: (prev, curr) =>
-          prev.result != null &&
+              prev.result != null &&
               curr.result != null &&
-              prev.result!.fetchedAt != curr.result!.fetchedAt,
+              (prev.result!.fetchedAt != curr.result!.fetchedAt ||
+                  prev.filter != curr.filter ||
+                  prev.open24Only != curr.open24Only ||
+                  prev.query != curr.query),
           listener: (context, state) => _fitTo(state),
           builder: (context, state) {
             final Widget body = switch (state.status) {
@@ -189,7 +202,8 @@ class _NearbyViewState extends State<_NearbyView> {
             onDirections: _directions,
             ),
             };
-            return AnimatedSwitcher(duration: const Duration(milliseconds: 250), child: body);
+            return AnimatedSwitcher(
+                duration: context.motion(const Duration(milliseconds: 250)), child: body);
           },
         ),
       ),
@@ -197,7 +211,7 @@ class _NearbyViewState extends State<_NearbyView> {
   }
 }
 
-class _NearbyContent extends StatelessWidget {
+class _NearbyContent extends StatefulWidget {
   const _NearbyContent({
     super.key,
     required this.state,
@@ -211,8 +225,22 @@ class _NearbyContent extends StatelessWidget {
   final ValueChanged<Facility> onOpen;
   final ValueChanged<Facility> onDirections;
 
+  @override
+  State<_NearbyContent> createState() => _NearbyContentState();
+}
+
+class _NearbyContentState extends State<_NearbyContent> {
+  bool _showMap = true;
+  late final _search = TextEditingController(text: widget.state.query);
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
   String _statusLine() {
-    final r = state.result!;
+    final r = widget.state.result!;
     if (r.isDemo) return 'Demo mode · sample places around you';
     if (r.fromCache) {
       return 'Offline · places saved ${DateFormat('d MMM, HH:mm').format(r.fetchedAt)}';
@@ -224,121 +252,174 @@ class _NearbyContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final state = widget.state;
     final cubit = context.read<NearbyCubit>();
     final text = Theme.of(context).textTheme;
+    final c = context.colors;
     final visible = state.visible;
     final me = LatLng(state.latitude!, state.longitude!);
     final refreshing = state.status == NearbyStatus.locating || state.status == NearbyStatus.loading;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(AppSpace.screen, AppSpace.lg, AppSpace.sm, 0),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Where to get your medicine', style: text.headlineMedium),
-                    const SizedBox(height: AppSpace.xs),
-                    Text(_statusLine(), style: text.labelMedium?.tabular),
-                  ],
+    return RefreshIndicator(
+      onRefresh: cubit.load,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(AppSpace.screen, AppSpace.md, AppSpace.screen,
+            AppSpace.xl + MediaQuery.paddingOf(context).bottom),
+        children: [
+          GradientHeader(
+            padding: const EdgeInsets.fromLTRB(AppSpace.lg, AppSpace.md, AppSpace.xs, AppSpace.md),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Nearby care',
+                          style: text.headlineMedium?.copyWith(color: Colors.white)),
+                      const SizedBox(height: 2),
+                      Text(
+                        _statusLine(),
+                        style: text.labelMedium?.tabular
+                            .copyWith(color: Colors.white.withValues(alpha: 0.85)),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              refreshing
-                  ? const SizedBox.square(
-                dimension: 48,
-                child: Center(
-                  child: SizedBox.square(
-                      dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
-                ),
-              )
-                  : IconButton(
-                onPressed: cubit.load,
-                tooltip: 'Search again from here',
-                icon: const Icon(Icons.my_location_rounded),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpace.lg),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen),
-          child: ClipRRect(
-            borderRadius: const BorderRadius.all(Radius.circular(AppRadius.card)),
-            child: SizedBox(
-              height: 220,
-              child: FacilityMap(
-                controller: map,
-                me: me,
-                facilities: visible,
-                selectedId: state.selectedId,
-                onSelect: onOpen,
-              ),
+                refreshing
+                    ? const SizedBox.square(
+                        dimension: 48,
+                        child: Center(
+                          child: SizedBox.square(
+                            dimension: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          ),
+                        ),
+                      )
+                    : IconButton(
+                        onPressed: cubit.load,
+                        tooltip: 'Search again from here',
+                        icon: const Icon(Icons.my_location_rounded, color: Colors.white),
+                      ),
+              ],
             ),
           ),
-        ),
-        const SizedBox(height: AppSpace.md),
-        SizedBox(
-          height: 48,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpace.screen),
+          const SizedBox(height: AppSpace.md),
+          TextField(
+            controller: _search,
+            onChanged: cubit.setQuery,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: 'Search by name or address',
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: state.query.isEmpty
+                  ? null
+                  : IconButton(
+                      onPressed: () {
+                        _search.clear();
+                        cubit.setQuery('');
+                      },
+                      tooltip: 'Clear search',
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+            ),
+          ),
+          const SizedBox(height: AppSpace.md),
+          Wrap(
+            spacing: AppSpace.sm,
+            runSpacing: AppSpace.sm,
             children: [
-              for (final f in FacilityFilter.values) ...[
+              for (final f in FacilityFilter.values)
                 ChoiceChip(
                   label: Text(f.label),
                   selected: state.filter == f,
                   onSelected: (_) => cubit.setFilter(f),
+                  visualDensity: VisualDensity.compact,
                 ),
-                const SizedBox(width: AppSpace.sm),
-              ],
               FilterChip(
-                avatar: const Icon(Icons.schedule_rounded),
+                avatar: Icon(Icons.schedule_rounded,
+                    color: state.open24Only ? c.onAccent : c.inkSecondary),
                 label: const Text('Open 24 hours'),
                 selected: state.open24Only,
                 onSelected: (_) => cubit.toggleOpen24(),
+                visualDensity: VisualDensity.compact,
               ),
             ],
           ),
-        ),
-        Expanded(
-          child: RefreshIndicator(
-            onRefresh: cubit.load,
-            child: visible.isEmpty
-                ? ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(AppSpace.screen),
-              children: [
-                Text('No places match these filters within 10 km.', style: text.bodyMedium),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    onPressed: () {
-                      cubit.setFilter(FacilityFilter.all);
-                      if (state.open24Only) cubit.toggleOpen24();
-                    },
-                    child: const Text('Show all places'),
-                  ),
+          const SizedBox(height: AppSpace.md),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${visible.length} ${visible.length == 1 ? 'place' : 'places'}',
+                  style: text.titleSmall?.tabular,
                 ),
-              ],
-            )
-                : ListView.builder(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.only(top: AppSpace.xs, bottom: AppSpace.xl),
-              itemCount: visible.length,
-              itemBuilder: (context, i) => FacilityRow(
-                key: ValueKey(visible[i].id),
-                facility: visible[i],
-                onTap: () => onOpen(visible[i]),
-                onDirections: () => onDirections(visible[i]),
+              ),
+              TextButton.icon(
+                onPressed: () {
+                  setState(() => _showMap = !_showMap);
+                  if (_showMap) {
+                    // Wait for the map to be built, then frame the places.
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (mounted) setState(() {});
+                    });
+                  }
+                },
+                icon: Icon(_showMap ? Icons.map_outlined : Icons.map_rounded, size: 18),
+                label: Text(_showMap ? 'Hide map' : 'Show map'),
+              ),
+            ],
+          ),
+          AnimatedSize(
+            duration: context.motion(const Duration(milliseconds: 220)),
+            alignment: Alignment.topCenter,
+            child: !_showMap
+                ? const SizedBox(width: double.infinity)
+                : ClipRRect(
+                    borderRadius: const BorderRadius.all(Radius.circular(AppRadius.card)),
+                    child: SizedBox(
+                      height: 220,
+                      child: FacilityMap(
+                        controller: widget.map,
+                        me: me,
+                        facilities: visible,
+                        selectedId: state.selectedId,
+                        onSelect: widget.onOpen,
+                      ),
+                    ),
+                  ),
+          ),
+          const SizedBox(height: AppSpace.lg),
+          if (visible.isEmpty) ...[
+            Text(
+              state.query.trim().isEmpty
+                  ? 'No places match these filters within 10 km.'
+                  : 'No places match “${state.query.trim()}”.',
+              style: text.bodyMedium,
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () {
+                  _search.clear();
+                  cubit.showAll();
+                },
+                child: const Text('Show all places'),
               ),
             ),
-          ),
-        ),
-      ],
+          ] else ...[
+            Text('Nearest first', style: text.labelMedium),
+            const SizedBox(height: AppSpace.sm),
+            for (final f in visible)
+              FacilityRow(
+                key: ValueKey(f.id),
+                facility: f,
+                onTap: () => widget.onOpen(f),
+                onDirections: () => widget.onDirections(f),
+              ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -372,8 +453,8 @@ class _NearbySkeleton extends StatelessWidget {
         ),
         const SizedBox(height: AppSpace.lg),
         Shimmer.fromColors(
-          baseColor: AppColors.surfaceMuted,
-          highlightColor: AppColors.surface,
+          baseColor: context.colors.surfaceMuted,
+          highlightColor: context.colors.surface,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

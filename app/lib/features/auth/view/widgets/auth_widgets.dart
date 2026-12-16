@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_tokens.dart';
+import '../../../settings/view/reading_settings_screen.dart';
 
-/// Shared layout for the login and register screens: a headline, a short
-/// line of help text, then the form — centred and capped in width so it also
-/// looks right on tablets.
+/// Shared layout for the login and register screens: the Reading settings
+/// link, the brand card, a headline, a short line of help text, the form,
+/// and the Dark mode switch — capped in width so it also looks right on tablets.
 class AuthLayout extends StatelessWidget {
   const AuthLayout({
     super.key,
@@ -31,20 +32,69 @@ class AuthLayout extends StatelessWidget {
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(
-                AppSpace.screen, AppSpace.xl, AppSpace.screen, AppSpace.xxl),
+                AppSpace.screen, AppSpace.sm, AppSpace.screen, AppSpace.xxl),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const Align(alignment: Alignment.centerRight, child: ReadingSettingsLink()),
+                  const SizedBox(height: AppSpace.xs),
+                  const _BrandCard(),
+                  const SizedBox(height: AppSpace.xl),
                   Text(title, style: text.headlineMedium),
                   const SizedBox(height: AppSpace.sm),
                   Text(subtitle, style: text.bodyMedium),
-                  const SizedBox(height: AppSpace.xxl),
+                  const SizedBox(height: AppSpace.xl),
                   ...children,
+                  const SizedBox(height: AppSpace.lg),
+                  const DarkModeTile(),
                 ],
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The "Pill Reminder" gradient card with the app's pill mark.
+class _BrandCard extends StatelessWidget {
+  const _BrandCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Semantics(
+      header: true,
+      label: 'Pill Reminder',
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.lg),
+        decoration: BoxDecoration(
+          gradient: context.colors.brandGradient,
+          borderRadius: const BorderRadius.all(Radius.circular(AppRadius.card)),
+        ),
+        child: ExcludeSemantics(
+          child: Row(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.2),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.medication_rounded, color: Colors.white, size: 30),
+              ),
+              const SizedBox(width: AppSpace.md),
+              Expanded(
+                child: Text(
+                  'Pill Reminder',
+                  style: text.headlineMedium?.copyWith(color: Colors.white),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -100,6 +150,7 @@ class _PasswordFieldState extends State<PasswordField> {
       decoration: InputDecoration(
         labelText: widget.label,
         helperText: widget.helperText,
+        prefixIcon: const Icon(Icons.lock_outline_rounded),
         suffixIcon: IconButton(
           onPressed: () => setState(() => _hidden = !_hidden),
           tooltip: _hidden ? 'Show password' : 'Hide password',
@@ -119,7 +170,8 @@ class FormErrorText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.danger);
+    final danger = context.colors.danger;
+    final style = Theme.of(context).textTheme.bodyMedium?.copyWith(color: danger);
     return AnimatedSize(
       duration: const Duration(milliseconds: 200),
       alignment: Alignment.topCenter,
@@ -132,9 +184,9 @@ class FormErrorText extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Padding(
-                      padding: EdgeInsets.only(top: 1), // align icon with first text line
-                      child: Icon(Icons.error_outline_rounded, size: 18, color: AppColors.danger),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 1), // align icon with first text line
+                      child: Icon(Icons.error_outline_rounded, size: 18, color: danger),
                     ),
                     const SizedBox(width: AppSpace.sm),
                     Expanded(child: Text(message!, style: style)),

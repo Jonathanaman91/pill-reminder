@@ -101,7 +101,10 @@ class _RegisterFormState extends State<_RegisterForm> {
                   validator: Validators.fullName,
                   forceErrorText: form.fieldErrors['fullName'],
                   onChanged: (_) => cubit.clearFieldError('fullName'),
-                  decoration: const InputDecoration(labelText: 'Full name'),
+                  decoration: const InputDecoration(
+                    labelText: 'Full name',
+                    prefixIcon: Icon(Icons.person_outline_rounded),
+                  ),
                 ),
                 const SizedBox(height: AppSpace.lg),
                 TextFormField(
@@ -113,7 +116,10 @@ class _RegisterFormState extends State<_RegisterForm> {
                   validator: Validators.email,
                   forceErrorText: form.fieldErrors['email'],
                   onChanged: (_) => cubit.clearFieldError('email'),
-                  decoration: const InputDecoration(labelText: 'Email'),
+                  decoration: const InputDecoration(
+                    labelText: 'Email',
+                    prefixIcon: Icon(Icons.mail_outline_rounded),
+                  ),
                 ),
                 const SizedBox(height: AppSpace.lg),
                 PasswordField(

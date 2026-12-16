@@ -177,6 +177,8 @@ void main() {
   testWidgets('saving an edit needs a confirmation', (tester) async {
     await pumpApp(tester, MedicationsScreen(onAddMedication: () {}));
 
+    await tester.scrollUntilVisible(find.byTooltip('Edit or delete Amlodipine'), 200,
+        scrollable: find.byType(Scrollable).first);
     await tester.tap(find.byTooltip('Edit or delete Amlodipine'));
     await _wait(tester);
     await tester.tap(find.text('Edit'));
@@ -184,9 +186,10 @@ void main() {
     expect(find.text('Edit medication'), findsOneWidget);
     // The form opens filled in.
     expect(find.widgetWithText(TextFormField, 'Amlodipine'), findsOneWidget);
-    expect(find.widgetWithText(TextFormField, '5'), findsOneWidget);
-
     await tester.enterText(find.widgetWithText(TextFormField, 'Amlodipine'), 'Amlodipine XR');
+    await tester.scrollUntilVisible(find.widgetWithText(TextFormField, '5'), 200,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.widgetWithText(TextFormField, '5'), findsOneWidget);
     // The saved reminder time is further down the form.
     await tester.scrollUntilVisible(find.text('09:30'), 200,
         scrollable: find.byType(Scrollable).first);
@@ -218,6 +221,8 @@ void main() {
   testWidgets('saving an edit with no changes just closes the form', (tester) async {
     await pumpApp(tester, MedicationsScreen(onAddMedication: () {}));
 
+    await tester.scrollUntilVisible(find.byTooltip('Edit or delete Metformin'), 200,
+        scrollable: find.byType(Scrollable).first);
     await tester.tap(find.byTooltip('Edit or delete Metformin'));
     await _wait(tester);
     await tester.tap(find.text('Edit'));

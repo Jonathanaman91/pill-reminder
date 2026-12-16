@@ -22,7 +22,7 @@ Future<String?> showSkipReasonSheet(BuildContext context, TodayDose dose) {
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    backgroundColor: AppColors.surface,
+    backgroundColor: context.colors.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.card)),
     ),
@@ -64,14 +64,14 @@ class _SkipReasonSheetState extends State<_SkipReasonSheet> {
             // A plain, calm warning: no alarming colours, just the facts.
             Container(
               padding: const EdgeInsets.all(AppSpace.md),
-              decoration: const BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.all(Radius.circular(AppRadius.control)),
+              decoration: BoxDecoration(
+                color: context.colors.background,
+                borderRadius: const BorderRadius.all(Radius.circular(AppRadius.control)),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.info_outline_rounded, size: 20, color: AppColors.inkSecondary),
+                  Icon(Icons.info_outline_rounded, size: 20, color: context.colors.inkSecondary),
                   const SizedBox(width: AppSpace.sm),
                   Expanded(
                     child: Text(

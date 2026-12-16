@@ -13,31 +13,46 @@ class PhotoSlot extends StatelessWidget {
 
   static const _radius = AppRadius.card; // 24
   static const _inset = AppSpace.md; // 12
-  /// Button sits 12 px inside a 24 px corner → its radius is 24 − 12 = 12.
-  static const _buttonRadius = _radius - _inset;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final photo = path;
 
+    final c = context.colors;
     if (photo == null) {
+      // Compact row: optional, so it shouldn't push the form down.
       return Material(
-        color: AppColors.surfaceMuted,
-        borderRadius: const BorderRadius.all(Radius.circular(_radius)),
+        color: c.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.all(Radius.circular(AppRadius.control)),
+          side: c.cardBorder == null ? BorderSide.none : BorderSide(color: c.cardBorder!),
+        ),
         child: InkWell(
           onTap: onTap,
-          borderRadius: const BorderRadius.all(Radius.circular(_radius)),
-          child: SizedBox(
-            height: 148,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+          borderRadius: const BorderRadius.all(Radius.circular(AppRadius.control)),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpace.md, AppSpace.md, AppSpace.sm, AppSpace.md),
+            child: Row(
               children: [
-                const Icon(Icons.add_a_photo_rounded, size: 28, color: AppColors.inkSecondary),
-                const SizedBox(height: AppSpace.sm),
-                Text('Add a photo of the bottle', style: text.titleSmall),
-                const SizedBox(height: 2),
-                Text('Optional · helps you recognise it later', style: text.labelMedium),
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: c.accentSoft, shape: BoxShape.circle),
+                  child: Icon(Icons.photo_camera_outlined, size: 20, color: c.accent),
+                ),
+                const SizedBox(width: AppSpace.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Add a photo of the bottle', style: text.titleSmall),
+                      const SizedBox(height: 2),
+                      Text('Optional · helps you recognise it later', style: text.labelMedium),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, color: c.inkSecondary),
               ],
             ),
           ),
@@ -56,13 +71,11 @@ class PhotoSlot extends StatelessWidget {
             child: FilledButton.icon(
               onPressed: onTap,
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.surface,
-                foregroundColor: AppColors.ink,
+                backgroundColor: c.surface,
+                foregroundColor: c.ink,
                 minimumSize: const Size(0, 40),
                 padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(_buttonRadius)),
-                ),
+                shape: const StadiumBorder(),
               ),
               icon: const Icon(Icons.photo_camera_rounded, size: 18),
               label: const Text('Change'),
