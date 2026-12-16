@@ -18,11 +18,11 @@ Android app in Flutter + Node.js backend + PostgreSQL. ITPM group constraint:
     the dev-only `sqflite_common_ffi` (each test file sets its own temp database folder)
 - `release/` — exported APKs (ignored by git) + README with the build command
 - `backend/` — Node 22, Express 5, pg, bcryptjs, jsonwebtoken, zod 4, multer 2 (memoryStorage), helmet
-  - `src/routes/` auth, sync, medications (+ photo upload), facilities (nearby), profile (`/me/profile`),
+  - `src/routes/` auth (+ `passwordReset.routes.js`: forgot/reset password and the emailed web form), sync, medications (+ photo upload), facilities (nearby), profile (`/me/profile`),
     admin (`/api/v1/admin/*`, incl. `/admin/analytics`)
   - `src/migrations.js` — applies `db/migrations/*.sql` at server start-up (so a push to main is enough
     for a schema change on Render/Neon); `npm run db:migrate` does the same by hand
-  - `src/services/` overpass (OpenStreetMap), facilityStore, streak
+  - `src/services/` overpass (OpenStreetMap), facilityStore, streak, mailer (Brevo HTTPS API)
   - `db/schema.sql` + `db/migrations/` (idempotent; run with `npm run db:migrate`)
 - `admin/` — Web Admin panel: React 19 + Vite 8, react-router-dom 7 (HashRouter), lucide-react icons, plain CSS, no UI library
   - `src/api.js` fetch client + token refresh, `src/auth.jsx` session state, `src/ui.jsx` shared parts (Button, Dialog, Toast, Field, Pagination)
@@ -93,6 +93,16 @@ Admin panel (from `admin/`):
   (sync keys `profile.<userId>.display_name_sync` / `.photo_sync`), then uploaded with `PUT /me/display-name` and
   `PUT /me/avatar` (bytea in `user_avatars`, migration 006); other devices see `displayName` / `avatarUpdatedAt` in
   `GET /me/profile` and download `GET /me/avatar` (login needed, never public). Guests stay phone-only.
+- Forgot password (asked for on 2026-12-16): login screen → "Forgot password?" → `ForgotPasswordScreen` (email, then
+  6-digit code + new password). `POST /auth/forgot-password` always answers 202 with the same text (no account
+  enumeration; 5 / 15 min per IP; at most one email a minute per account) and emails a code and a link
+  (`GET/POST /reset-password?token=…`, a small no-JavaScript web form). Table `password_resets` (migration 007) keeps
+  only hashes (token: SHA-256; code: HMAC with JWT_ACCESS_SECRET), 30 min, single use, 5 wrong codes kill it.
+  `POST /auth/reset-password` takes `{email, code, newPassword}` or `{token, newPassword}`, saves the bcrypt hash and
+  revokes every refresh token of the account. Email goes through Brevo's HTTPS API (`services/mailer.js`; Render's free
+  plan blocks SMTP); env `BREVO_API_KEY`, `MAIL_FROM`, `PUBLIC_BASE_URL`, `LOG_RESET_LINKS=true` for local tests.
+  Resetting a password by email alone, without the code, is deliberately NOT offered (anyone could take over an account).
+  Demo repository code is 123456.
 - Photos are stored as bytea in `medication_photos` (Render's disk is ephemeral) and served at `/uploads/:file`.
 - Admin API: every `/admin` request re-checks role + status in the database (not just the JWT); an admin cannot suspend,
   demote or delete themself; every change writes `admin_audit_logs` in the same transaction; admins see counts, never

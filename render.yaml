@@ -23,6 +23,14 @@ services:
         value: "30"
       - key: CORS_ORIGINS         # browsers allowed to call the API: the admin panel, local and online
         value: http://localhost:5173,https://pill-reminder-admin.onrender.com
+      # "Forgot password" emails go through Brevo's HTTPS API (Render's free
+      # plan blocks normal email ports). Fill these in on Render; see DEPLOY.md.
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM            # the sender address you verified in Brevo
+        sync: false
+      - key: PUBLIC_BASE_URL      # used to build the reset link in the email
+        value: https://pill-reminder-api.onrender.com
 
   # The Web Admin panel: built once into plain files, served for free.
   - type: web

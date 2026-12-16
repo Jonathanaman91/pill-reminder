@@ -21,7 +21,7 @@ const email = z
   .email('Enter a valid email address.')
   .max(255);
 
-const password = z
+export const password = z
   .string({ error: 'Enter a password.' })
   .min(8, 'Use at least 8 characters.')
   .max(72, 'Use 72 characters or fewer.') // bcrypt only reads the first 72 bytes

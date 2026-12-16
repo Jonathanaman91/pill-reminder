@@ -20,7 +20,7 @@ final class AuthFormState extends Equatable {
   List<Object?> get props => [submitting, error, fieldErrors];
 }
 
-/// ViewModel for the login and register forms. The session itself lives in
+/// ViewModel for the login, register and forgot-password forms. The session itself lives in
 /// AuthBloc; this cubit only tracks "sending…" and the errors to display.
 class AuthFormCubit extends Cubit<AuthFormState> {
   AuthFormCubit(this._repository) : super(const AuthFormState());
@@ -37,6 +37,17 @@ class AuthFormCubit extends Cubit<AuthFormState> {
   }) =>
       _submit(() => _repository.register(fullName: fullName, email: email, password: password));
 
+  /// Returns the server's message, or null if it failed (error shown in state).
+  Future<String?> requestPasswordReset({required String email}) =>
+      _submit(() => _repository.requestPasswordReset(email: email));
+
+  Future<String?> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) =>
+      _submit(() => _repository.resetPassword(email: email, code: code, newPassword: newPassword));
+
   /// Called when the user edits a field, so an old server error disappears.
   void clearFieldError(String field) {
     if (!state.fieldErrors.containsKey(field) && state.error == null) return;
@@ -46,13 +57,13 @@ class AuthFormCubit extends Cubit<AuthFormState> {
     ));
   }
 
-  Future<AuthUser?> _submit(Future<AuthUser> Function() action) async {
+  Future<T?> _submit<T extends Object>(Future<T> Function() action) async {
     if (state.submitting) return null; // ignore double taps
     emit(const AuthFormState(submitting: true));
     try {
-      final user = await action();
+      final result = await action();
       emit(const AuthFormState());
-      return user;
+      return result;
     } catch (e) {
       final error = ApiError.from(e);
       emit(AuthFormState(

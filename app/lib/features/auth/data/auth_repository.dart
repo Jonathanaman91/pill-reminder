@@ -21,6 +21,19 @@ abstract interface class AuthRepository {
     required String password,
   });
 
+  /// "Forgot password", step 1: asks the server to email a 6-digit code and a
+  /// reset link. Returns the server's message, which is the same whether or
+  /// not the email has an account. Throws [ApiError].
+  Future<String> requestPasswordReset({required String email});
+
+  /// "Forgot password", step 2: saves [newPassword] if [code] from the email
+  /// is right. Every session of the account is ended. Throws [ApiError].
+  Future<String> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  });
+
   /// Starts guest mode: no account, everything stays on this phone.
   /// Remembered, so the app opens straight to the dashboard next time.
   Future<AuthUser> continueAsGuest();
@@ -83,6 +96,31 @@ class ApiAuthRepository implements AuthRepository {
         'email': email.trim(),
         'password': password,
       });
+
+  @override
+  Future<String> requestPasswordReset({required String email}) =>
+      _postForMessage('/auth/forgot-password', {'email': email.trim()});
+
+  @override
+  Future<String> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) =>
+      _postForMessage('/auth/reset-password', {
+        'email': email.trim(),
+        'code': code.trim(),
+        'newPassword': newPassword,
+      });
+
+  Future<String> _postForMessage(String path, Map<String, dynamic> body) async {
+    try {
+      final res = await _dio.post<Map<String, dynamic>>(path, data: body);
+      return res.data?['message'] as String? ?? 'Done.';
+    } catch (e) {
+      throw ApiError.from(e);
+    }
+  }
 
   @override
   Future<AuthUser> continueAsGuest() async {

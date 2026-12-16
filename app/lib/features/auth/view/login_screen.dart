@@ -10,6 +10,7 @@ import '../../../core/widgets/waiting_hint.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_form_cubit.dart';
 import '../data/auth_repository.dart';
+import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 import 'widgets/auth_widgets.dart';
 
@@ -79,6 +80,19 @@ class _LoginFormState extends State<_LoginForm> {
         : Navigator.of(context).push(route);
   }
 
+  Future<void> _openForgotPassword() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final email = await Navigator.of(context).push<String>(MaterialPageRoute(
+        builder: (_) => ForgotPasswordScreen(initialEmail: _email.text)));
+    if (email == null || !mounted) return; // closed without changing anything
+    _email.text = email;
+    _password.clear();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(
+          content: Text('Password changed. Log in with your new password.')));
+  }
+
   /// Second step: guest mode keeps nothing on the server, so say so first.
   Future<void> _continueAsGuest() async {
     final auth = context.read<AuthBloc>();
@@ -137,6 +151,13 @@ class _LoginFormState extends State<_LoginForm> {
                   serverError: form.fieldErrors['password'],
                   onChanged: (_) => cubit.clearFieldError('password'),
                   onSubmitted: (_) => _submit(),
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: form.submitting ? null : _openForgotPassword,
+                    child: const Text('Forgot password?'),
+                  ),
                 ),
               ],
             ),
