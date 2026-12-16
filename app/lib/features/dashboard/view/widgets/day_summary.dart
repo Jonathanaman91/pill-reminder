@@ -152,7 +152,7 @@ class _StreakRow extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.local_fire_department_rounded, size: 18, color: Colors.white),
+          Icon(Icons.local_fire_department_rounded, size: 18, color: context.colors.highlight),
           const SizedBox(width: AppSpace.xs + 2),
           Flexible(
             child: Text(

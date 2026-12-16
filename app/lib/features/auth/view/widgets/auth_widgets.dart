@@ -59,7 +59,7 @@ class AuthLayout extends StatelessWidget {
   }
 }
 
-/// The "Pill Reminder" gradient card with the app's pill mark.
+/// The "Pill Reminder" gradient card with the app logo.
 class _BrandCard extends StatelessWidget {
   const _BrandCard();
 
@@ -78,15 +78,8 @@ class _BrandCard extends StatelessWidget {
         child: ExcludeSemantics(
           child: Row(
             children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(Icons.medication_rounded, color: Colors.white, size: 30),
-              ),
+              // The team's logo: a clock with a capsule and a bell.
+              Image.asset('assets/logo.png', width: 60, height: 60),
               const SizedBox(width: AppSpace.md),
               Expanded(
                 child: Text(

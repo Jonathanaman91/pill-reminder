@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_tokens.dart';
 import 'app_widgets.dart';
 
-/// The screen's primary button (blue → purple). Shows a spinner while the
+/// The screen's primary button (green gradient). Shows a spinner while the
 /// request runs.
 class SubmitButton extends StatelessWidget {
   const SubmitButton({

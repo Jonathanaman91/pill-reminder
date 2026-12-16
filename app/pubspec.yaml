@@ -54,3 +54,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  # The app logo (designed by the team), shown on the login screen.
+  assets:
+    - assets/logo.png

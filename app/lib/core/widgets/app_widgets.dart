@@ -43,7 +43,7 @@ class AppCard extends StatelessWidget {
   }
 }
 
-/// The blue → purple primary button. Still a [FilledButton] underneath, so
+/// The green gradient primary button. Still a [FilledButton] underneath, so
 /// it keeps the theme's size, focus and disabled behaviour.
 class GradientButton extends StatelessWidget {
   const GradientButton({

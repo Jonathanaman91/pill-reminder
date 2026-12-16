@@ -96,11 +96,13 @@ Admin panel (from `admin/`):
   (a refresh token used twice revokes every session).
 
 ## UI rules (strict; brand look agreed by the group, Dec 2026)
-- Brand look copied from a teammate's redesign (APK + video, 2026-12-15; Jonathan chose it on 2026-12-16):
-  blue → purple gradient (`gradientStart` #2F5AD6 → `gradientEnd` #7B2FE0) only on header cards
-  (`GradientHeader`), form app bars and the screen's main button (`GradientButton`/`SubmitButton`).
+- Layout copied from a teammate's redesign (APK + video, 2026-12-15). Colours follow the team's logo
+  (`app/assets/logo.png`, also the Android launcher icon; Jonathan asked for it on 2026-12-16):
+  green gradient (`gradientStart` #0E9A75 → `gradientEnd` #0A5F52) only on header cards (`GradientHeader`),
+  form app bars and the screen's main button (`GradientButton`/`SubmitButton`).
   No other gradients, glows, heavy shadows, filler badges or random italics.
-- One accent colour (`AppPalette.accent` #3F3BD1) for selected chips, text buttons and progress;
+- One accent colour (`AppPalette.accent` #0B7A5E) for selected chips, text buttons and progress;
+  `highlight` amber (#F59E0B, the logo's bell) only for small icons (streak flame, form drawings), never text;
   `danger` only for missed doses, deletes and warnings. High-contrast, concise headlines.
 - Read colours with `context.colors` (an `AppPalette` ThemeExtension: light, dark, and high-contrast versions).
   Never hard-code a colour in a screen, or dark mode / high contrast break. `AppColors` no longer exists.
@@ -111,7 +113,7 @@ Admin panel (from `admin/`):
   events carousel stops sliding by itself.
 - One icon family, uniform size/weight. Every async action has an explicit loading state and SnackBar feedback.
 - Use the tokens in `lib/core/theme/` rather than hard-coded values. The admin panel (`admin/src/styles.css`)
-  still has the old green tokens; switching it is an open choice.
+  keeps its flat green tokens (same accent #0B7A5E).
 
 ## Security rules
 - Never commit `.env`, and never print, log or paste the Neon connection string or any password.
@@ -120,7 +122,7 @@ Admin panel (from `admin/`):
 ## Status / next work
 - Done: all six brief features (JWT auth, BLoC dashboard, GPS Nearby, camera/gallery + validation, SQLite offline cache, notifications); backend deployed.
   Web Admin Panel built and tested locally (users, global medication database, activity log).
-- Dec 2026 UI update (teammate's design): five tabs, dark mode, Reading settings, Profile tab, Today ring +
+- Dec 2026 UI update (teammate's design, logo colours): five tabs, dark mode, Reading settings, Profile tab, Today ring +
   events carousel (sample events, no photos) + tips + All/Remaining/Logged filters, illustrated form buttons,
   Meds search, History 7/30-day cards + filters + folding days, Nearby search + hideable map. 89 tests pass.
 - To do: deploy the admin panel (push, then sync the Render Blueprint; see DEPLOY.md step 7), let the app's

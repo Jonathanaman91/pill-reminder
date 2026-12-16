@@ -24,12 +24,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.dangerSoft,
     required this.gradientStart,
     required this.gradientEnd,
+    required this.highlight,
     this.cardBorder,
   });
 
   final Brightness brightness;
 
-  // Neutrals: a soft blue-white background and deep navy ink.
+  // Neutrals: a soft mint-white background and deep green-black ink.
   final Color background;
   final Color surface;
   final Color surfaceMuted;
@@ -38,7 +39,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color inkTertiary; // decorative / disabled only
   final Color divider;
 
-  /// Blue-violet accent for primary actions, selected chips and progress.
+  /// Teal-green accent (the logo's ring) for selected chips, links and progress.
   final Color accent;
 
   /// A light tint of the accent, behind selected chips, badges and icons.
@@ -52,9 +53,14 @@ class AppPalette extends ThemeExtension<AppPalette> {
   final Color danger;
   final Color dangerSoft;
 
-  /// The blue → purple brand gradient on headers and primary buttons.
+  /// The green brand gradient (from the logo's ring) on headers and
+  /// primary buttons.
   final Color gradientStart;
   final Color gradientEnd;
+
+  /// Amber from the logo's bell. Small highlights only (streak flame, tip
+  /// and event icons, the second half of form drawings), never for text.
+  final Color highlight;
 
   /// High contrast only: a visible edge around cards.
   final Color? cardBorder;
@@ -76,80 +82,84 @@ class AppPalette extends ThemeExtension<AppPalette> {
 
   static const light = AppPalette(
     brightness: Brightness.light,
-    background: Color(0xFFF3F5FD),
+    background: Color(0xFFF2F8F6),
     surface: Color(0xFFFFFFFF),
-    surfaceMuted: Color(0xFFE9ECF8),
-    ink: Color(0xFF121633),
-    inkSecondary: Color(0xFF4E5571), // 7.0 : 1 on background
-    inkTertiary: Color(0xFF8A90A9),
-    divider: Color(0xFFE0E3F1),
-    accent: Color(0xFF3F3BD1), // 7.4 : 1 on white
-    accentSoft: Color(0xFFE6E7FC),
+    surfaceMuted: Color(0xFFE3EFEB),
+    ink: Color(0xFF0E2621),
+    inkSecondary: Color(0xFF45605A), // 6.6 : 1 on background
+    inkTertiary: Color(0xFF84958F),
+    divider: Color(0xFFDAE7E3),
+    accent: Color(0xFF0B7A5E), // 5.4 : 1 on white
+    accentSoft: Color(0xFFDCF3EB),
     onAccent: Color(0xFFFFFFFF),
-    accentOnDark: Color(0xFFB4B8FF),
-    danger: Color(0xFFC0262D),
-    dangerSoft: Color(0xFFFDECEE),
-    gradientStart: Color(0xFF2F5AD6),
-    gradientEnd: Color(0xFF7B2FE0),
+    accentOnDark: Color(0xFF7FD9BE),
+    danger: Color(0xFFB42318),
+    dangerSoft: Color(0xFFFDECEC),
+    gradientStart: Color(0xFF0E9A75),
+    gradientEnd: Color(0xFF0A5F52),
+    highlight: Color(0xFFF59E0B),
   );
 
   static const dark = AppPalette(
     brightness: Brightness.dark,
-    background: Color(0xFF0D1124),
-    surface: Color(0xFF171C35),
-    surfaceMuted: Color(0xFF222844),
-    ink: Color(0xFFEEF0FA),
-    inkSecondary: Color(0xFFB2B7CF),
-    inkTertiary: Color(0xFF767C99),
-    divider: Color(0xFF2A3050),
-    accent: Color(0xFFA5ACFF),
-    accentSoft: Color(0xFF2A3166),
-    onAccent: Color(0xFF0D1124),
-    accentOnDark: Color(0xFFA5ACFF),
+    background: Color(0xFF0A1714),
+    surface: Color(0xFF12231F),
+    surfaceMuted: Color(0xFF1B302B),
+    ink: Color(0xFFE9F5F1),
+    inkSecondary: Color(0xFFA9C2BB),
+    inkTertiary: Color(0xFF6F8882),
+    divider: Color(0xFF243A35),
+    accent: Color(0xFF5FD3AE),
+    accentSoft: Color(0xFF173E34),
+    onAccent: Color(0xFF06201A),
+    accentOnDark: Color(0xFF5FD3AE),
     danger: Color(0xFFFF8E8A),
-    dangerSoft: Color(0xFF3A1D29),
-    gradientStart: Color(0xFF3557D6),
-    gradientEnd: Color(0xFF7638DA),
+    dangerSoft: Color(0xFF3A1D22),
+    gradientStart: Color(0xFF0D8A6A),
+    gradientEnd: Color(0xFF0A574B),
+    highlight: Color(0xFFFBBF24),
   );
 
   static const lightHighContrast = AppPalette(
     brightness: Brightness.light,
     background: Color(0xFFFFFFFF),
     surface: Color(0xFFFFFFFF),
-    surfaceMuted: Color(0xFFE4E6F2),
+    surfaceMuted: Color(0xFFE0ECE8),
     ink: Color(0xFF000000),
-    inkSecondary: Color(0xFF1E2235),
-    inkTertiary: Color(0xFF4E5571),
-    divider: Color(0xFF555B78),
-    accent: Color(0xFF1F1A9E),
-    accentSoft: Color(0xFFDADCFA),
+    inkSecondary: Color(0xFF1C2E2A),
+    inkTertiary: Color(0xFF45605A),
+    divider: Color(0xFF4E6660),
+    accent: Color(0xFF05553F),
+    accentSoft: Color(0xFFCDECE1),
     onAccent: Color(0xFFFFFFFF),
-    accentOnDark: Color(0xFFC9CCFF),
+    accentOnDark: Color(0xFF9BE7CE),
     danger: Color(0xFF9B0F16),
     dangerSoft: Color(0xFFFBE1E3),
-    gradientStart: Color(0xFF1C3FA8),
-    gradientEnd: Color(0xFF4F17A6),
-    cardBorder: Color(0xFF555B78),
+    gradientStart: Color(0xFF086E55),
+    gradientEnd: Color(0xFF05443A),
+    highlight: Color(0xFFB45309),
+    cardBorder: Color(0xFF4E6660),
   );
 
   static const darkHighContrast = AppPalette(
     brightness: Brightness.dark,
     background: Color(0xFF000000),
-    surface: Color(0xFF10132A),
-    surfaceMuted: Color(0xFF1E2342),
+    surface: Color(0xFF0B1916),
+    surfaceMuted: Color(0xFF162E28),
     ink: Color(0xFFFFFFFF),
-    inkSecondary: Color(0xFFE2E5F5),
-    inkTertiary: Color(0xFFB2B7CF),
-    divider: Color(0xFF9096BA),
-    accent: Color(0xFFC9CCFF),
-    accentSoft: Color(0xFF2D3478),
+    inkSecondary: Color(0xFFDCEDE8),
+    inkTertiary: Color(0xFFA9C2BB),
+    divider: Color(0xFF8CAAA2),
+    accent: Color(0xFF8BE8C9),
+    accentSoft: Color(0xFF1C4A3E),
     onAccent: Color(0xFF000000),
-    accentOnDark: Color(0xFFC9CCFF),
+    accentOnDark: Color(0xFF8BE8C9),
     danger: Color(0xFFFFB0AC),
     dangerSoft: Color(0xFF45161F),
-    gradientStart: Color(0xFF1C3FA8),
-    gradientEnd: Color(0xFF4F17A6),
-    cardBorder: Color(0xFF9096BA),
+    gradientStart: Color(0xFF086E55),
+    gradientEnd: Color(0xFF05443A),
+    highlight: Color(0xFFFCD34D),
+    cardBorder: Color(0xFF8CAAA2),
   );
 
   static AppPalette of({required bool dark, required bool highContrast}) => dark
@@ -180,6 +190,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       dangerSoft: c(dangerSoft, other.dangerSoft),
       gradientStart: c(gradientStart, other.gradientStart),
       gradientEnd: c(gradientEnd, other.gradientEnd),
+      highlight: c(highlight, other.highlight),
       cardBorder: t < 0.5 ? cardBorder : other.cardBorder,
     );
   }
