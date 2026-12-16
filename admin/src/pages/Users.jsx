@@ -104,8 +104,10 @@ function UserDialog({ user, isSelf, onClose, onChanged }) {
   const [role, setRole] = useState(user.role);
   const [status, setStatus] = useState(user.status);
   const [fields, setFields] = useState({});
-  const [busy, setBusy] = useState(null); // 'save' | 'signOut' | 'delete'
+  const [busy, setBusy] = useState(null); // 'save' | 'signOut' | 'delete' | 'reset'
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [confirmingReset, setConfirmingReset] = useState(false);
+  const [temporaryPassword, setTemporaryPassword] = useState(null);
 
   /** Runs one action with a loading state, and reports failure in a toast. */
   async function run(name, action) {
@@ -152,6 +154,58 @@ function UserDialog({ user, isSelf, onClose, onChanged }) {
     onClose();
   });
 
+  const resetPassword = () => run('reset', async () => {
+    const result = await api(`/admin/users/${user.id}/reset-password`, { method: 'POST' });
+    onChanged(result.user);
+    setConfirmingReset(false);
+    setTemporaryPassword(result.temporaryPassword);
+  });
+
+  async function copyPassword() {
+    try {
+      await navigator.clipboard.writeText(temporaryPassword);
+      toast('Temporary password copied.');
+    } catch {
+      toast('Could not copy. Select the password and copy it by hand.', 'error');
+    }
+  }
+
+  // Shown once: only a hash is stored, so it cannot be looked up again later.
+  if (temporaryPassword) {
+    return (
+      <Dialog title="Temporary password" onClose={onClose}>
+        <p className="dialog-text">
+          Give this password to <strong>{user.email}</strong> in person or in a private message. They log in with it,
+          and the app then asks them to choose a new password.
+        </p>
+        <p className="temp-password" aria-label="Temporary password">{temporaryPassword}</p>
+        <p className="dialog-text">
+          It is shown only now. If it is lost, reset the password again.
+        </p>
+        <footer className="dialog-actions">
+          <Button variant="quiet" onClick={copyPassword}>Copy</Button>
+          <span className="spacer" />
+          <Button variant="primary" onClick={onClose}>Done</Button>
+        </footer>
+      </Dialog>
+    );
+  }
+
+  if (confirmingReset) {
+    return (
+      <Dialog title="Reset this password?" onClose={onClose}>
+        <p className="dialog-text">
+          <strong>{user.email}</strong> gets a new temporary password, and their old password stops working. They are
+          signed out of every device until they log in with the temporary password and choose a new one.
+        </p>
+        <footer className="dialog-actions">
+          <Button variant="quiet" onClick={() => setConfirmingReset(false)} disabled={busy !== null}>Go back</Button>
+          <Button variant="primary" busy={busy === 'reset'} onClick={resetPassword}>Reset password</Button>
+        </footer>
+      </Dialog>
+    );
+  }
+
   if (confirmingDelete) {
     return (
       <Dialog title="Delete this account?" onClose={onClose}>
@@ -180,6 +234,9 @@ function UserDialog({ user, isSelf, onClose, onChanged }) {
             <dd>{user.doses30d === 0 ? 'No data' : `${formatNumber(user.taken30d)} of ${formatNumber(user.doses30d)}`}</dd>
           </div>
           <div><dt>Signed-in devices</dt><dd>{formatNumber(user.sessionCount)}</dd></div>
+          {user.mustChangePassword && (
+            <div><dt>Password</dt><dd>Temporary, not changed yet</dd></div>
+          )}
         </dl>
 
         <Field label="Full name" error={fields.fullName}>
@@ -212,6 +269,11 @@ function UserDialog({ user, isSelf, onClose, onChanged }) {
           >
             Sign out everywhere
           </Button>
+          {!isSelf && (
+            <Button variant="quiet" onClick={() => setConfirmingReset(true)} disabled={busy !== null}>
+              Reset password
+            </Button>
+          )}
           <span className="spacer" />
           <Button type="submit" variant="primary" busy={busy === 'save'} disabled={busy !== null}>Save</Button>
         </footer>

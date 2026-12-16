@@ -18,7 +18,7 @@ Android app in Flutter + Node.js backend + PostgreSQL. ITPM group constraint:
     the dev-only `sqflite_common_ffi` (each test file sets its own temp database folder)
 - `release/` — exported APKs (ignored by git) + README with the build command
 - `backend/` — Node 22, Express 5, pg, bcryptjs, jsonwebtoken, zod 4, multer 2 (memoryStorage), helmet
-  - `src/routes/` auth, sync, medications (+ photo upload), facilities (nearby), profile (`/me/profile`),
+  - `src/routes/` auth (+ `POST /me/password`), sync, medications (+ photo upload), facilities (nearby), profile (`/me/profile`),
     admin (`/api/v1/admin/*`, incl. `/admin/analytics`)
   - `src/migrations.js` — applies `db/migrations/*.sql` at server start-up (so a push to main is enough
     for a schema change on Render/Neon); `npm run db:migrate` does the same by hand
@@ -93,6 +93,15 @@ Admin panel (from `admin/`):
   (sync keys `profile.<userId>.display_name_sync` / `.photo_sync`), then uploaded with `PUT /me/display-name` and
   `PUT /me/avatar` (bytea in `user_avatars`, migration 006); other devices see `displayName` / `avatarUpdatedAt` in
   `GET /me/profile` and download `GET /me/avatar` (login needed, never public). Guests stay phone-only.
+- Forgot password (asked for on 2026-12-16; Jonathan chose NO email service): login → "Forgot password?" →
+  `ForgotPasswordScreen` explains the steps (contact the admin). Admin panel Users → user → "Reset password" (confirmed)
+  calls `POST /admin/users/:id/reset-password`: the server makes a 10-character temporary password, returns it ONCE
+  (only the bcrypt hash is stored, never in the audit log), sets `users.must_change_password` (migration 007), and
+  revokes every session; audit action `user.password_reset`; not allowed on yourself. `AuthUser.mustChangePassword`
+  makes AuthGate show `ChangePasswordScreen(mustChange: true)` instead of the app until a new password is saved.
+  Profile tab → "Change password" (accounts only) uses `POST /me/password` {currentPassword, newPassword}: kept
+  outside `/auth/` so the interceptor refreshes an expired access token; it clears the flag, revokes every session and
+  returns new tokens for this phone. Demo: password `temppass1` logs in as "must change"; `wrongpass1` is a wrong current password.
 - Photos are stored as bytea in `medication_photos` (Render's disk is ephemeral) and served at `/uploads/:file`.
 - Admin API: every `/admin` request re-checks role + status in the database (not just the JWT); an admin cannot suspend,
   demote or delete themself; every change writes `admin_audit_logs` in the same transaction; admins see counts, never

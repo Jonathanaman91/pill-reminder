@@ -464,6 +464,17 @@ html:has(dialog[open]) { overflow: hidden; }
 .dialog-head h2 { overflow-wrap: anywhere; }
 .dialog-text { color: var(--ink-secondary); font-size: 15px; }
 .dialog-text strong { color: var(--ink); overflow-wrap: anywhere; }
+.temp-password {
+  margin: var(--space-lg) 0;
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius-inner);
+  background: var(--surface-muted);
+  color: var(--ink);
+  font: 600 22px/1.3 ui-monospace, SFMono-Regular, Consolas, monospace;
+  letter-spacing: 2px;
+  text-align: center;
+  user-select: all;
+}
 
 .dialog-actions {
   display: flex;

@@ -21,6 +21,14 @@ abstract interface class AuthRepository {
     required String password,
   });
 
+  /// Changes the password of the logged-in account ([currentPassword] may be
+  /// the temporary one an admin gave). The server ends every other session
+  /// and returns new tokens for this phone. Throws [ApiError].
+  Future<AuthUser> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  });
+
   /// Starts guest mode: no account, everything stays on this phone.
   /// Remembered, so the app opens straight to the dashboard next time.
   Future<AuthUser> continueAsGuest();
@@ -82,6 +90,17 @@ class ApiAuthRepository implements AuthRepository {
         'fullName': fullName.trim(),
         'email': email.trim(),
         'password': password,
+      });
+
+  @override
+  Future<AuthUser> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) =>
+      // Not under /auth/, so an expired access token is refreshed first.
+      _authenticate('/me/password', {
+        'currentPassword': currentPassword,
+        'newPassword': newPassword,
       });
 
   @override

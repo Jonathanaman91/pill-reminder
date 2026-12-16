@@ -20,7 +20,7 @@ final class AuthFormState extends Equatable {
   List<Object?> get props => [submitting, error, fieldErrors];
 }
 
-/// ViewModel for the login and register forms. The session itself lives in
+/// ViewModel for the login, register and change-password forms. The session itself lives in
 /// AuthBloc; this cubit only tracks "sending…" and the errors to display.
 class AuthFormCubit extends Cubit<AuthFormState> {
   AuthFormCubit(this._repository) : super(const AuthFormState());
@@ -36,6 +36,13 @@ class AuthFormCubit extends Cubit<AuthFormState> {
     required String password,
   }) =>
       _submit(() => _repository.register(fullName: fullName, email: email, password: password));
+
+  Future<AuthUser?> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) =>
+      _submit(() => _repository.changePassword(
+          currentPassword: currentPassword, newPassword: newPassword));
 
   /// Called when the user edits a field, so an old server error disappears.
   void clearFieldError(String field) {

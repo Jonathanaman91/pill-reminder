@@ -11,6 +11,9 @@ import { validateBody } from '../middleware/validate.js';
 
 export const authRouter = Router();
 
+/** POST /api/v1/me/password — outside /auth, so the app refreshes an expired access token first. */
+export const passwordRouter = Router();
+
 // ---------------------------------------------------------------------------
 // Validation rules — the Flutter app checks the same rules before sending.
 // ---------------------------------------------------------------------------
@@ -44,6 +47,13 @@ const loginSchema = z.object({
   password: z.string({ error: 'Enter your password.' }).min(1, 'Enter your password.'),
 });
 
+const changePasswordSchema = z.object({
+  currentPassword: z
+    .string({ error: 'Enter your current password.' })
+    .min(1, 'Enter your current password.'),
+  newPassword: password,
+});
+
 const refreshSchema = z.object({
   refreshToken: z.string().min(20),
   deviceName: z.string().max(120).optional(),
@@ -60,6 +70,8 @@ const toPublicUser = (u) => ({
   fullName: u.full_name,
   role: u.role,
   timezone: u.timezone,
+  // True after an admin set a temporary password: the app asks for a new one.
+  mustChangePassword: u.must_change_password ?? false,
 });
 
 /**
@@ -134,7 +146,7 @@ authRouter.post('/refresh', validateBody(refreshSchema), async (req, res) => {
 
   const result = await withTransaction(async (db) => {
     const { rows } = await db.query(
-      `SELECT rt.*, u.status, u.role, u.email, u.full_name, u.timezone
+      `SELECT rt.*, u.status, u.role, u.email, u.full_name, u.timezone, u.must_change_password
        FROM refresh_tokens rt JOIN users u ON u.id = rt.user_id
        WHERE rt.token_hash = $1
        FOR UPDATE OF rt`,
@@ -156,7 +168,8 @@ authRouter.post('/refresh', validateBody(refreshSchema), async (req, res) => {
 
     await db.query('UPDATE refresh_tokens SET revoked_at = now() WHERE id = $1', [token.id]);
     const user = { id: token.user_id, role: token.role, email: token.email,
-      full_name: token.full_name, timezone: token.timezone };
+      full_name: token.full_name, timezone: token.timezone,
+      must_change_password: token.must_change_password };
     return {
       user: toPublicUser(user),
       ...(await issueTokens(db, user, req.body.deviceName ?? token.device_name)),
@@ -181,4 +194,40 @@ authRouter.get('/me', requireAuth, async (req, res) => {
   const { rows } = await query('SELECT * FROM users WHERE id = $1', [req.user.id]);
   if (!rows[0]) throw new HttpError(401, 'Account not found.');
   res.json({ user: toPublicUser(rows[0]) });
+});
+
+// POST /api/v1/me/password — the user knows their current password
+// (or the temporary one an admin gave them) and picks a new one. Every other
+// session of the account is ended; this phone gets a fresh pair of tokens.
+passwordRouter.post('/me/password', requireAuth, validateBody(changePasswordSchema), async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+  const { rows } = await query('SELECT * FROM users WHERE id = $1', [req.user.id]);
+  const user = rows[0];
+  if (!user || user.status !== 'active') throw new HttpError(401, 'Account not found.');
+
+  if (!(await bcrypt.compare(currentPassword, user.password_hash))) {
+    throw new HttpError(400, 'Your current password is not right.', {
+      currentPassword: 'This is not your current password.',
+    });
+  }
+  if (await bcrypt.compare(newPassword, user.password_hash)) {
+    throw new HttpError(400, 'Choose a new password that is different from the current one.', {
+      newPassword: 'Use a different password from the current one.',
+    });
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+  const result = await withTransaction(async (db) => {
+    const { rows: [updated] } = await db.query(
+      `UPDATE users SET password_hash = $2, must_change_password = false, updated_at = now()
+       WHERE id = $1 RETURNING *`,
+      [user.id, passwordHash],
+    );
+    await db.query(
+      'UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL',
+      [user.id],
+    );
+    return { user: toPublicUser(updated), ...(await issueTokens(db, updated)) };
+  });
+  res.json(result);
 });

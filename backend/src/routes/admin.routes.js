@@ -1,3 +1,5 @@
+import crypto from 'node:crypto';
+import bcrypt from 'bcryptjs';
 import { Router } from 'express';
 import { z } from 'zod';
 import { query, withTransaction } from '../db.js';
@@ -101,6 +103,7 @@ adminRouter.get('/overview', async (req, res) => {
 // ---------------------------------------------------------------------------
 const USER_COLUMNS = `
   u.id, u.email, u.full_name, u.role, u.status, u.timezone, u.last_login_at, u.created_at,
+  u.must_change_password,
   (SELECT count(*)::int FROM user_medications m
     WHERE m.user_id = u.id AND m.deleted_at IS NULL)                               AS medication_count,
   (SELECT count(*)::int FROM refresh_tokens t
@@ -125,6 +128,7 @@ const toAdminUser = (u) => ({
   sessionCount: u.session_count,
   doses30d: u.doses_30d,
   taken30d: u.taken_30d,
+  mustChangePassword: u.must_change_password,
 });
 
 async function loadUser(db, id) {
@@ -234,6 +238,55 @@ adminRouter.post('/users/:id/sign-out', async (req, res) => {
     return { sessionsEnded: rowCount, user: await loadUser(db, id) };
   });
   res.json(result);
+});
+
+// No 0/O, 1/l/I: the admin reads the password out or types it in a message.
+const TEMP_LETTERS = 'abcdefghjkmnpqrstuvwxyz';
+const TEMP_DIGITS = '23456789';
+
+/** 10 random lower-case letters and digits, e.g. "k7mtq4xwp2". */
+function temporaryPassword() {
+  const pick = (chars) => chars[crypto.randomInt(chars.length)];
+  const all = TEMP_LETTERS + TEMP_DIGITS;
+  // Always at least one letter and one digit, so it passes the password rules.
+  const chars = [pick(TEMP_LETTERS), pick(TEMP_DIGITS)];
+  while (chars.length < 10) chars.push(pick(all));
+  for (let i = chars.length - 1; i > 0; i -= 1) {
+    const j = crypto.randomInt(i + 1);
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return chars.join('');
+}
+
+// POST /admin/users/:id/reset-password — "forgot password" without email.
+// The server makes a temporary password, shows it to the admin ONCE (only its
+// bcrypt hash is stored), ends every session of the user, and the app asks
+// the user for a new password as soon as they log in with it.
+adminRouter.post('/users/:id/reset-password', async (req, res) => {
+  const { id } = req.params;
+  if (id === req.user.id) {
+    throw new HttpError(409, 'Change your own password in the app (Profile → Change password).');
+  }
+  const password = temporaryPassword();
+  const passwordHash = await bcrypt.hash(password, 10);
+
+  const user = await withTransaction(async (db) => {
+    const { rows: [target] } = await db.query(
+      `UPDATE users SET password_hash = $2, must_change_password = true, updated_at = now()
+       WHERE id = $1 RETURNING email`,
+      [id, passwordHash],
+    );
+    if (!target) throw new HttpError(404, 'User not found.');
+    await db.query(
+      'UPDATE refresh_tokens SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL',
+      [id],
+    );
+    // The password itself is never written to the audit log.
+    await audit(db, req.user.id, 'user.password_reset', 'users', id, { label: target.email });
+    return loadUser(db, id);
+  });
+
+  res.json({ temporaryPassword: password, user });
 });
 
 // DELETE /admin/users/:id — permanent: removes the account and all its data.

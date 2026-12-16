@@ -4,7 +4,7 @@ import helmet from 'helmet';
 import { config } from './config.js';
 import { errorHandler, notFound } from './errors.js';
 import { adminRouter } from './routes/admin.routes.js';
-import { authRouter } from './routes/auth.routes.js';
+import { authRouter, passwordRouter } from './routes/auth.routes.js';
 import { facilitiesRouter } from './routes/facilities.routes.js';
 import { medicationsRouter, photosRouter } from './routes/medications.routes.js';
 import { profileRouter } from './routes/profile.routes.js';
@@ -26,6 +26,7 @@ export function createApp() {
 
   app.get('/api/v1/health', (req, res) => res.json({ ok: true }));
   app.use('/api/v1/auth', authRouter);
+  app.use('/api/v1', passwordRouter); // POST /me/password (change password)
   app.use('/api/v1/admin', adminRouter); // Web Admin panel only
   app.use('/api/v1', syncRouter);
   app.use('/api/v1', medicationsRouter);

@@ -27,6 +27,7 @@ export function describeActivity({ action, label, details }) {
       return details?.changes?.role?.to === 'admin' ? `Made ${name} an admin` : `Removed admin access from ${name}`;
     case 'user.update': return `Edited ${name}`;
     case 'user.sign_out': return `Signed ${name} out of every device`;
+    case 'user.password_reset': return `Gave ${name} a temporary password`;
     case 'user.delete': return `Deleted the account ${name}`;
     case 'catalog.create': return `Added ${name} to the medication database`;
     case 'catalog.update': return `Edited ${name} in the medication database`;
